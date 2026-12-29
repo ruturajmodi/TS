@@ -39,7 +39,23 @@ class DatabaseService {
         return;
       }
 
+      let settled = false;
+      const done = (fn, arg) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        fn(arg);
+      };
+
+      const timeoutId = setTimeout(() => {
+        done(reject, new Error(`Opening database "${targetName}" timed out. Close other TapalSetu tabs and reload.`));
+      }, 8000);
+
       const request = indexedDB.open(targetName, DB_VERSION);
+
+      request.onblocked = () => {
+        done(reject, new Error(`Database "${targetName}" upgrade is blocked by another open TapalSetu tab. Close other tabs and reload.`));
+      };
 
       request.onupgradeneeded = (event) => {
         const db = event.target.result;
@@ -58,11 +74,11 @@ class DatabaseService {
         this.db.onversionchange = () => {
           this.close();
         };
-        resolve(this.db);
+        done(resolve, this.db);
       };
 
       request.onerror = (event) => {
-        reject(new Error(`Failed to open database "${targetName}": ${event.target.error?.message || 'Unknown error'}`));
+        done(reject, new Error(`Failed to open database "${targetName}": ${event.target.error?.message || 'Unknown error'}`));
       };
     });
   }

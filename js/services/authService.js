@@ -50,11 +50,21 @@ function clearPersistedSession() {
 export async function checkFirebaseConfig() {
   if (_firebaseStatus) return _firebaseStatus;
   try {
-    const mod = await import('../../firebase/firebase-config.js');
-    const cfg = mod?.firebaseConfig;
-    if (cfg && cfg.apiKey && cfg.projectId && !String(cfg.apiKey).startsWith('YOUR_')) {
-      _firebaseStatus = { configured: true, config: cfg };
-      return _firebaseStatus;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
+    const probe = await fetch('./firebase/firebase-config.js', {
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    const ctype = (probe.headers.get('content-type') || '').toLowerCase();
+    if (probe.ok && !ctype.includes('text/html')) {
+      const mod = await import('../../firebase/firebase-config.js');
+      const cfg = mod?.firebaseConfig;
+      if (cfg && cfg.apiKey && cfg.projectId && !String(cfg.apiKey).startsWith('YOUR_')) {
+        _firebaseStatus = { configured: true, config: cfg };
+        return _firebaseStatus;
+      }
     }
   } catch {
     // Expected when firebase/firebase-config.js has not been created yet

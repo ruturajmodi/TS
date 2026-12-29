@@ -16,11 +16,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="./css/tokens.css" />
-  <link rel="stylesheet" href="./css/base.css" />
-  <link rel="stylesheet" href="./css/layout.css" />
-  <link rel="stylesheet" href="./css/components.css" />
-  <link rel="stylesheet" href="./css/auth.css" />
+  <link rel="stylesheet" href="./css/tokens.css?v=3.0.1" />
+  <link rel="stylesheet" href="./css/base.css?v=3.0.1" />
+  <link rel="stylesheet" href="./css/layout.css?v=3.0.1" />
+  <link rel="stylesheet" href="./css/components.css?v=3.0.1" />
+  <link rel="stylesheet" href="./css/auth.css?v=3.0.1" />
 </head>
 <body>
   <noscript>
@@ -32,11 +32,12 @@
 
   <div id="app" class="app-root">
     <div class="boot-screen" role="status" aria-live="polite">
-      <div class="boot-card">
+      <div class="boot-card" id="boot-card">
         <img src="./assets/icons/icon.svg" alt="TapalSetu" width="56" height="56" class="boot-logo" />
-        <div class="spinner" aria-hidden="true"></div>
+        <div class="spinner" id="boot-spinner" aria-hidden="true"></div>
         <p class="boot-title">TapalSetu · ટપાલસેતુ</p>
-        <p class="boot-sub">Initializing workspace &amp; local database...</p>
+        <p class="boot-sub" id="boot-status">Initializing workspace &amp; local database...</p>
+        <div id="boot-recovery" style="display:none; margin-top:0.75rem; max-width:440px; text-align:left; font-size:0.84rem;"></div>
       </div>
     </div>
   </div>
@@ -45,6 +46,101 @@
   <div id="toast-root" class="toast-container" aria-live="polite" aria-atomic="true"></div>
   <div id="modal-root"></div>
 
-  <script type="module" src="./js/app.js"></script>
+  <!-- Classic Boot Watchdog: catches file:// opens, stale Service Worker caches, or module errors -->
+  <script>
+    (function () {
+      window.__TAPALSETU_BOOTED__ = false;
+      var capturedError = '';
+
+      function showRecovery(title, detailsHtml, showCacheReset) {
+        if (window.__TAPALSETU_BOOTED__) return;
+        var sp = document.getElementById('boot-spinner');
+        var st = document.getElementById('boot-status');
+        var box = document.getElementById('boot-recovery');
+        if (sp) sp.style.display = 'none';
+        if (st) st.textContent = title;
+        if (!box) return;
+        box.style.display = 'block';
+        box.innerHTML =
+          '<div style="padding:0.85rem; border-radius:10px; border:1px solid #FECACA; background:#FEF2F2; color:#7F1D1D; line-height:1.5;">' +
+          detailsHtml +
+          '</div>' +
+          (showCacheReset
+            ? '<div style="margin-top:0.85rem; display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">' +
+              '<button type="button" id="btn-boot-reset-cache" style="padding:0.55rem 1rem; border-radius:8px; border:none; background:#1B365D; color:#fff; font-weight:600; cursor:pointer;">Clear Offline Cache &amp; Reload</button>' +
+              '<button type="button" onclick="window.location.reload()" style="padding:0.55rem 1rem; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#0F172A; font-weight:600; cursor:pointer;">Reload</button>' +
+              '</div>'
+            : '');
+
+        var resetBtn = document.getElementById('btn-boot-reset-cache');
+        if (resetBtn) {
+          resetBtn.onclick = function () {
+            resetBtn.disabled = true;
+            resetBtn.textContent = 'Clearing cache...';
+            var jobs = [];
+            if ('serviceWorker' in navigator) {
+              jobs.push(
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                })
+              );
+            }
+            if ('caches' in window) {
+              jobs.push(
+                caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                })
+              );
+            }
+            Promise.all(jobs).finally(function () {
+              window.location.replace(window.location.pathname + '?fresh=' + Date.now() + window.location.hash);
+            });
+          };
+        }
+      }
+
+      if (window.location.protocol === 'file:') {
+        showRecovery(
+          'Local HTTP Server Required / લોકલ સર્વર જરૂરી છે',
+          '<strong>Cannot open directly via file://</strong><br/>' +
+          'Modern browsers block ES Modules when opening <code>index.html</code> by double-clicking.<br/><br/>' +
+          'Open PowerShell in this folder and run:<br/>' +
+          '<code style="display:inline-block; margin-top:4px; padding:4px 8px; background:#fff; border-radius:4px;">python -m http.server 8080</code><br/>' +
+          'Then open <strong>http://localhost:8080</strong> in Chrome or Edge.',
+          false
+        );
+        return;
+      }
+
+      window.addEventListener('error', function (e) {
+        if (!window.__TAPALSETU_BOOTED__) {
+          capturedError = (e && e.message) ? e.message : 'Module loading error';
+        }
+      });
+
+      window.addEventListener('unhandledrejection', function (e) {
+        if (!window.__TAPALSETU_BOOTED__ && e && e.reason) {
+          capturedError = e.reason.message || String(e.reason);
+        }
+      });
+
+      setTimeout(function () {
+        if (window.__TAPALSETU_BOOTED__) return;
+        var errLine = capturedError
+          ? '<div style="margin-top:0.5rem; font-family:monospace; font-size:0.78rem; word-break:break-word;">Error: ' +
+            capturedError.replace(/[<>&]/g, '') + '</div>'
+          : '';
+        showRecovery(
+          'TapalSetu took too long to load',
+          '<strong>Possible stale offline cache from an earlier version (Phase 1/2) or blocked database upgrade.</strong>' +
+          '<div style="margin-top:0.35rem;">Close any other open TapalSetu tabs and click <strong>Clear Offline Cache &amp; Reload</strong> below.</div>' +
+          errLine,
+          true
+        );
+      }, 5000);
+    })();
+  </script>
+
+  <script type="module" src="./js/app.js?v=3.0.1"></script>
 </body>
 </html>

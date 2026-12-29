@@ -63,12 +63,14 @@ async function mountWorkspace() {
   const session = state.get('session');
   const trackCode = getTrackCodeFromHash();
   if (!session) {
-    if (trackCode) { await renderPublicTrackingView(appRoot, trackCode, { onBackToLogin: () => mountWorkspace() }); return; }
+    if (trackCode) { await renderPublicTrackingView(appRoot, trackCode, { onBackToLogin: () => mountWorkspace() }); window.__TAPALSETU_BOOTED__ = true; return; }
     await renderAuthView(appRoot, { onAuthenticated: () => { refreshSyncBadge(); router.start(); mountWorkspace(); } });
+    window.__TAPALSETU_BOOTED__ = true;
     return;
   }
   const shell = renderAppShell(appRoot, { onAfterUserSwitch: () => mountWorkspace() });
   shellCleanup = shell.cleanup;
+  window.__TAPALSETU_BOOTED__ = true;
   if (shell.mainEl) await renderActiveRoute(shell.mainEl, state.get('route'));
   if (trackCode) openQrTrackingModal(trackCode);
   if (state.get('appLocked')) showAppLockOverlay();
@@ -125,10 +127,12 @@ async function bootstrap() {
     const trackCode = getTrackCodeFromHash();
     if (trackCode) await renderPublicTrackingView(appRoot, trackCode, { onBackToLogin: () => mountWorkspace() });
     else await renderAuthView(appRoot, { expired: Boolean(restored?.expired), onAuthenticated: () => { refreshSyncBadge(); router.start(); mountWorkspace(); } });
+    window.__TAPALSETU_BOOTED__ = true;
   }
 }
 
 bootstrap().catch((err) => {
+  window.__TAPALSETU_BOOTED__ = true;
   console.error('[TapalSetu] Fatal boot error:', err);
   appRoot.innerHTML = `<div class="boot-screen"><div class="boot-card"><h2 class="text-danger">Startup Error</h2><p class="boot-sub">${escapeHtml(err.message)}</p></div></div>`;
 });

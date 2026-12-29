@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tapalsetu-shell-v3.0.0';
+const CACHE_NAME = 'tapalsetu-shell-v3.0.1';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -67,23 +67,61 @@ const SHELL_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then(() => self.skipWaiting())
+  );
 });
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/firebase/firebase-config.js')) return;
+
+  // Network-First for HTML, JS & CSS so upgrades never suffer stale-module export mismatches;
+  // automatically falls back to offline cache when disconnected.
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then((r) => { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put('./index.html', c)); return r; }).catch(() => caches.match('./index.html')));
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((ca) => ca.put('./index.html', clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
     return;
   }
-  event.respondWith(caches.match(request).then((cached) => {
-    const p = fetch(request).then((r) => { if (r && r.status === 200) { const c = r.clone(); caches.open(CACHE_NAME).then((ca) => ca.put(request, c)); } return r; }).catch(() => cached);
-    return cached || p;
-  }));
+
+  event.respondWith(
+    fetch(request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((ca) => ca.put(request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(request, { ignoreSearch: true }))
+  );
 });
-self.addEventListener('message', (event) => { if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting(); });
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
