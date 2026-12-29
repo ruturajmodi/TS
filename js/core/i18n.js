@@ -1007,7 +1007,7 @@ export function t(key, fallback = '') {
   const lang = state.get('lang') || 'en';
   const overrides = state.get('labelOverrides');
   if (overrides?.[lang]?.[key]) return overrides[lang][key];
-  return DICTIONARY[lang]?.[key] ?? DICTIONARY.en[key] ?? fallback || key;
+  return (DICTIONARY[lang]?.[key] ?? DICTIONARY.en[key] ?? fallback) || key;
 }
 
 export function getLang() {

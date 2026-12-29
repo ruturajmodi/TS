@@ -5,7 +5,7 @@
 export const APP_META = {
   name: 'TapalSetu',
   guName: 'ટપાલસેતુ',
-  version: '3.0.1-phase3',
+  version: '3.0.2-phase3',
   phase: 3,
   dbVersion: 2,
   defaultSessionMinutes: 120
