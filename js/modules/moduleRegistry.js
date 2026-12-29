@@ -1,15 +1,14 @@
 /**
- * Phase 1 Module Registry:
- * - Dashboard (full Phase 1 live analytics & recent activity)
- * - Settings & Diagnostics (full Phase 1 persistence + IndexedDB CRUD self-test)
- * - Phase 2/3 Register Routes (transparent live IndexedDB explorer using reusable
- *   DataTable & Detail Modal so every navigation item works cleanly without fake actions)
+ * Application Module Registry
+ * Phase 1: Dashboard, Settings & IndexedDB Diagnostics
+ * Phase 2: Full operational Inward, Worksheet, Outward, Pending, Master & Online Files
+ * Phase 3: Live IndexedDB explorers (tasks, analytics, print, users, backup) ready for Phase 3 upgrade
  */
 import { dbService, STORES } from '../services/db.js';
 import { hasPermission } from '../services/authService.js';
 import { logActivity } from '../services/activityService.js';
 import { state } from '../core/state.js';
-import { getLang, labelCategory, labelPriority, labelRole, labelStatus, t } from '../core/i18n.js';
+import { getLang, labelPriority, labelRole, labelStatus, t } from '../core/i18n.js';
 import { escapeHtml } from '../utils/dom.js';
 import { formatDate } from '../utils/date.js';
 import { iconSvg } from '../components/icons.js';
@@ -18,6 +17,12 @@ import { renderField, validateForm } from '../components/formFields.js';
 import { showToast } from '../components/toast.js';
 import { accessDeniedHtml, loadingStateHtml } from '../components/stateViews.js';
 import { openCorrespondenceDetailModal, renderDashboard } from './dashboard.js';
+import { renderInwardModule } from './inwardModule.js';
+import { renderWorksheetModule } from './worksheetModule.js';
+import { renderOutwardModule } from './outwardModule.js';
+import { renderPendingModule } from './pendingModule.js';
+import { renderMasterModule } from './masterModule.js';
+import { renderFilesModule } from './filesModule.js';
 
 async function renderSettingsView(container) {
   container.innerHTML = loadingStateHtml();
@@ -193,47 +198,21 @@ async function renderSettingsView(container) {
   });
 }
 
-async function renderRegisterExplorer(container, route) {
+async function renderPhase3Explorer(container, route) {
   container.innerHTML = loadingStateHtml();
   const lang = getLang();
 
   const CONFIG_MAP = {
-    inward: { phase: 2, store: STORES.INWARD, load: () => dbService.getAll(STORES.INWARD) },
-    worksheets: { phase: 2, store: STORES.WORKSHEETS, load: () => dbService.getAll(STORES.WORKSHEETS) },
-    outward: { phase: 2, store: STORES.OUTWARD, load: () => dbService.getAll(STORES.OUTWARD) },
-    pending: {
-      phase: 2,
-      store: STORES.INWARD,
-      load: async () => (await dbService.getAll(STORES.INWARD)).filter((r) => r.status !== 'disposed')
-    },
-    master: {
-      phase: 2,
-      store: 'inward + worksheets + outward',
-      load: async () => {
-        const [i, w, o] = await Promise.all([
-          dbService.getAll(STORES.INWARD),
-          dbService.getAll(STORES.WORKSHEETS),
-          dbService.getAll(STORES.OUTWARD)
-        ]);
-        return [
-          ...i.map((r) => ({ ...r, _kind: 'inward', _number: r.inwardNumber, _date: r.inwardDate, _party: r.senderName })),
-          ...w.map((r) => ({ ...r, _kind: 'worksheets', _number: r.worksheetNumber, _date: r.worksheetDate, _party: r.branch })),
-          ...o.map((r) => ({ ...r, _kind: 'outward', _number: r.outwardNumber, _date: r.outwardDate, _party: r.recipientName }))
-        ];
-      }
-    },
-    files: { phase: 2, store: STORES.FILES, load: () => dbService.getAll(STORES.FILES) },
-    tasks: { phase: 3, store: STORES.TASKS, load: () => dbService.getAll(STORES.TASKS) },
-    users: { phase: 3, store: STORES.USERS, load: () => dbService.getAll(STORES.USERS) },
-    analytics: { phase: 3, store: STORES.ACTIVITY_LOGS, load: () => dbService.getAll(STORES.ACTIVITY_LOGS) },
-    print: { phase: 3, store: STORES.INWARD, load: () => dbService.getAll(STORES.INWARD) },
-    backup: { phase: 3, store: STORES.ACTIVITY_LOGS, load: () => dbService.getAll(STORES.ACTIVITY_LOGS) }
+    tasks: { store: STORES.TASKS, load: () => dbService.getAll(STORES.TASKS) },
+    users: { store: STORES.USERS, load: () => dbService.getAll(STORES.USERS) },
+    analytics: { store: STORES.ACTIVITY_LOGS, load: () => dbService.getAll(STORES.ACTIVITY_LOGS) },
+    print: { store: STORES.INWARD, load: () => dbService.getAll(STORES.INWARD) },
+    backup: { store: STORES.ACTIVITY_LOGS, load: () => dbService.getAll(STORES.ACTIVITY_LOGS) }
   };
 
-  const cfg = CONFIG_MAP[route] || CONFIG_MAP.inward;
+  const cfg = CONFIG_MAP[route] || CONFIG_MAP.tasks;
   const rows = await cfg.load();
 
-  // Build normalized table columns per route
   let columns;
   if (route === 'users') {
     columns = [
@@ -252,60 +231,14 @@ async function renderRegisterExplorer(container, route) {
       { key: 'status', label: t('field.status'), render: (r) => `<span class="badge badge-info">${escapeHtml(labelStatus(r.status))}</span>` },
       { key: 'actions', label: t('field.actions'), isAction: true, render: (r) => `<button type="button" class="btn btn-secondary btn-sm" data-action="view" data-id="${escapeHtml(r.id)}">${iconSvg('eye', 14)} ${escapeHtml(t('common.view'))}</button>` }
     ];
-  } else if (route === 'analytics' || route === 'backup') {
-    columns = [
-      { key: 'createdAt', label: t('field.date'), sortable: true, render: (r) => `<span class="tabular">${escapeHtml(formatDate(r.createdAt, lang))}</span>` },
-      { key: 'action', label: t('field.type'), render: (r) => `<span class="badge badge-brand mono">${escapeHtml(r.action)}</span>` },
-      { key: 'summary', label: t('field.subject'), render: (r) => escapeHtml(r.summary || r.entityType) },
-      { key: 'actorName', label: t('field.assignee'), render: (r) => escapeHtml(r.actorName || 'System') }
-    ];
   } else {
     columns = [
-      {
-        key: '_num',
-        label: t('field.number'),
-        sortable: true,
-        render: (r) => `<span class="mono" style="font-weight:700;">${escapeHtml(r._number || r.inwardNumber || r.outwardNumber || r.worksheetNumber || r.fileNumber || r.id)}</span>`
-      },
-      {
-        key: '_dt',
-        label: t('field.date'),
-        sortable: true,
-        render: (r) => `<span class="tabular">${escapeHtml(formatDate(r._date || r.inwardDate || r.outwardDate || r.worksheetDate || r.openingDate || r.createdAt, lang))}</span>`
-      },
-      {
-        key: 'subject',
-        label: t('field.subject'),
-        render: (r) => `
-          <div style="font-weight:600; max-width:340px;">${escapeHtml(r.subject || '—')}</div>
-          <div class="text-muted" style="font-size:0.78rem;">${escapeHtml(r._party || r.senderName || r.recipientName || r.branch || '')}</div>
-        `
-      },
-      {
-        key: 'category',
-        label: t('field.category'),
-        render: (r) => escapeHtml(r.category ? labelCategory(r.category) : '—')
-      },
-      {
-        key: 'status',
-        label: t('field.status'),
-        sortable: true,
-        render: (r) => `<span class="badge badge-info">${escapeHtml(labelStatus(r.status || 'open'))}</span>`
-      },
-      {
-        key: 'actions',
-        label: t('field.actions'),
-        isAction: true,
-        render: (r) => `<button type="button" class="btn btn-secondary btn-sm" data-action="view" data-id="${escapeHtml(r.id)}">${iconSvg('eye', 14)} ${escapeHtml(t('common.view'))}</button>`
-      }
+      { key: 'createdAt', label: t('field.date'), sortable: true, render: (r) => `<span class="tabular">${escapeHtml(formatDate(r.inwardDate || r.createdAt, lang))}</span>` },
+      { key: 'action', label: t('field.type'), render: (r) => `<span class="badge badge-brand mono">${escapeHtml(r.action || r.inwardNumber || 'RECORD')}</span>` },
+      { key: 'summary', label: t('field.subject'), render: (r) => escapeHtml(r.summary || r.subject || r.entityType) },
+      { key: 'actorName', label: t('field.assignee'), render: (r) => escapeHtml(r.actorName || r.senderName || 'System') }
     ];
   }
-
-  const normalizedRows = rows.map((r) => ({
-    ...r,
-    _num: r._number || r.inwardNumber || r.outwardNumber || r.worksheetNumber || r.fileNumber || r.username || r.id,
-    _dt: r._date || r.inwardDate || r.outwardDate || r.worksheetDate || r.openingDate || r.dueDate || r.createdAt || ''
-  }));
 
   container.innerHTML = `
     <div class="page-header">
@@ -313,12 +246,12 @@ async function renderRegisterExplorer(container, route) {
         <h1 class="page-title">${escapeHtml(t(`nav.${route}`, route))}</h1>
         <p class="page-subtitle">${escapeHtml(t('explorer.dbStore'))}: <span class="mono">${escapeHtml(cfg.store)}</span> · <strong>${rows.length}</strong> ${escapeHtml(t('common.records'))}</p>
       </div>
-      <span class="badge badge-brand">Phase ${cfg.phase}</span>
+      <span class="badge badge-brand">Phase 3</span>
     </div>
 
     <div class="callout info" style="margin-bottom: 1.15rem;">
       <span style="flex-shrink:0; margin-top:2px;">${iconSvg('info', 18)}</span>
-      <span>${escapeHtml(cfg.phase === 2 ? t('explorer.phase2Notice') : t('explorer.phase3Notice'))}</span>
+      <span>${escapeHtml(t('explorer.phase3Notice'))}</span>
     </div>
 
     <section class="card">
@@ -327,11 +260,10 @@ async function renderRegisterExplorer(container, route) {
   `;
 
   mountDataTable(container.querySelector('#explorer-table-host'), {
-    rows: normalizedRows,
+    rows,
     columns,
     pageSize: 8,
-    defaultSort: { key: '_dt', dir: 'desc' },
-    searchFields: ['_num', 'subject', 'title', 'senderName', 'recipientName', 'branch', 'fileNumber', 'username', 'name', 'summary'],
+    searchFields: ['title', 'username', 'name', 'branch', 'summary', 'subject', 'inwardNumber', 'action'],
     onRowAction: (action, row) => {
       if (action === 'view') openCorrespondenceDetailModal(row);
     }
@@ -344,15 +276,32 @@ export async function renderActiveRoute(container, route) {
     return;
   }
 
-  if (route === 'dashboard') {
-    await renderDashboard(container);
-    return;
+  switch (route) {
+    case 'dashboard':
+      await renderDashboard(container);
+      return;
+    case 'inward':
+      await renderInwardModule(container);
+      return;
+    case 'worksheets':
+      await renderWorksheetModule(container);
+      return;
+    case 'outward':
+      await renderOutwardModule(container);
+      return;
+    case 'pending':
+      await renderPendingModule(container);
+      return;
+    case 'master':
+      await renderMasterModule(container);
+      return;
+    case 'files':
+      await renderFilesModule(container);
+      return;
+    case 'settings':
+      await renderSettingsView(container);
+      return;
+    default:
+      await renderPhase3Explorer(container, route);
   }
-
-  if (route === 'settings') {
-    await renderSettingsView(container);
-    return;
-  }
-
-  await renderRegisterExplorer(container, route);
 }

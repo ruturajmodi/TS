@@ -8,11 +8,22 @@ import { restoreSession } from './services/authService.js';
 import { renderAppShell } from './components/shell.js';
 import { renderAuthView } from './modules/authView.js';
 import { renderActiveRoute } from './modules/moduleRegistry.js';
+import { openQrTrackingModal, renderPublicTrackingView } from './modules/receiptModal.js';
+import { openGlobalSearchModal } from './modules/globalSearchModal.js';
+import { openFileWorkspaceModal } from './modules/filesModule.js';
 import { showToast } from './components/toast.js';
 import { t } from './core/i18n.js';
 
 const appRoot = document.getElementById('app');
 let shellCleanup = null;
+
+function getTrackCodeFromHash() {
+  const hash = window.location.hash || '';
+  const qIdx = hash.indexOf('?');
+  if (qIdx === -1) return '';
+  const params = new URLSearchParams(hash.slice(qIdx + 1));
+  return params.get('track') || '';
+}
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
@@ -37,6 +48,18 @@ function registerServiceWorker() {
   });
 }
 
+function bindGlobalKeyboardShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    if (!state.get('session')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openGlobalSearchModal({
+        onOpenFile: (fileId) => openFileWorkspaceModal(fileId)
+      });
+    }
+  });
+}
+
 async function mountWorkspace() {
   if (typeof shellCleanup === 'function') {
     shellCleanup();
@@ -44,7 +67,15 @@ async function mountWorkspace() {
   }
 
   const session = state.get('session');
+  const trackCode = getTrackCodeFromHash();
+
   if (!session) {
+    if (trackCode) {
+      await renderPublicTrackingView(appRoot, trackCode, {
+        onBackToLogin: () => mountWorkspace()
+      });
+      return;
+    }
     await renderAuthView(appRoot, {
       onAuthenticated: () => {
         router.start();
@@ -62,13 +93,17 @@ async function mountWorkspace() {
   if (shell.mainEl) {
     await renderActiveRoute(shell.mainEl, state.get('route'));
   }
+
+  if (trackCode) {
+    openQrTrackingModal(trackCode);
+  }
 }
 
 async function bootstrap() {
   state.initThemeAndLang();
   registerServiceWorker();
+  bindGlobalKeyboardShortcuts();
 
-  // Re-render workspace cleanly when reactive app state updates
   eventBus.on('route:changed', () => {
     if (state.get('session')) mountWorkspace();
   });
@@ -90,7 +125,24 @@ async function bootstrap() {
     if (state.get('session')) mountWorkspace();
   });
   eventBus.on('state:navCounts', () => {
-    if (state.get('session')) mountWorkspace();
+    // Update sidebar badges cleanly without disrupting open modals
+    const counts = state.get('navCounts');
+    appRoot.querySelectorAll('.nav-item[data-route]').forEach((item) => {
+      const key = item.dataset.route;
+      if (key in counts) {
+        let badge = item.querySelector('.nav-badge');
+        if (counts[key] > 0) {
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'nav-badge';
+            item.appendChild(badge);
+          }
+          badge.textContent = String(counts[key]);
+        } else if (badge) {
+          badge.remove();
+        }
+      }
+    });
   });
   eventBus.on('auth:loggedOut', async ({ expired } = {}) => {
     if (typeof shellCleanup === 'function') {
@@ -109,19 +161,25 @@ async function bootstrap() {
     });
   });
 
-  // Attempt session restoration
   const restored = await restoreSession();
   if (restored && !restored.expired) {
     router.start();
     await mountWorkspace();
   } else {
-    await renderAuthView(appRoot, {
-      expired: Boolean(restored?.expired),
-      onAuthenticated: () => {
-        router.start();
-        mountWorkspace();
-      }
-    });
+    const trackCode = getTrackCodeFromHash();
+    if (trackCode) {
+      await renderPublicTrackingView(appRoot, trackCode, {
+        onBackToLogin: () => mountWorkspace()
+      });
+    } else {
+      await renderAuthView(appRoot, {
+        expired: Boolean(restored?.expired),
+        onAuthenticated: () => {
+          router.start();
+          mountWorkspace();
+        }
+      });
+    }
   }
 }
 

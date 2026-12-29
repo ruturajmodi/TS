@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tapalsetu-shell-v1.0.0';
+const CACHE_NAME = 'tapalsetu-shell-v2.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -20,11 +20,15 @@ const SHELL_ASSETS = [
   './js/utils/date.js',
   './js/utils/crypto.js',
   './js/utils/dom.js',
+  './js/utils/print.js',
   './js/services/schema.js',
   './js/services/db.js',
   './js/services/seedService.js',
   './js/services/authService.js',
   './js/services/activityService.js',
+  './js/services/numberingService.js',
+  './js/services/qrService.js',
+  './js/services/correspondenceService.js',
   './js/components/icons.js',
   './js/components/toast.js',
   './js/components/modal.js',
@@ -35,7 +39,16 @@ const SHELL_ASSETS = [
   './js/components/userProfileModal.js',
   './js/modules/authView.js',
   './js/modules/dashboard.js',
-  './js/modules/moduleRegistry.js'
+  './js/modules/moduleRegistry.js',
+  './js/modules/receiptModal.js',
+  './js/modules/disposalModal.js',
+  './js/modules/globalSearchModal.js',
+  './js/modules/inwardModule.js',
+  './js/modules/worksheetModule.js',
+  './js/modules/outwardModule.js',
+  './js/modules/pendingModule.js',
+  './js/modules/masterModule.js',
+  './js/modules/filesModule.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -57,7 +70,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never intercept Firebase or cross-origin API calls
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {

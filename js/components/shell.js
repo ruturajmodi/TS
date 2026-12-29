@@ -13,6 +13,9 @@ import { iconSvg } from './icons.js';
 import { confirmDialog } from './modal.js';
 import { showToast } from './toast.js';
 import { openSwitchUserModal, openUserProfileModal } from './userProfileModal.js';
+import { openGlobalSearchModal } from '../modules/globalSearchModal.js';
+import { openQrTrackingModal } from '../modules/receiptModal.js';
+import { openFileWorkspaceModal } from '../modules/filesModule.js';
 
 export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
   const session = state.get('session');
@@ -111,6 +114,15 @@ export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
           </div>
 
           <div class="topbar-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-global-search" title="Ctrl+K">
+              ${iconSvg('search', 15)}
+              <span class="hide-mobile">${escapeHtml(t('search.globalBtn'))}</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-qr-track" title="${escapeHtml(t('track.title'))}">
+              ${iconSvg('qr-code', 15)}
+              <span class="hide-mobile">${escapeHtml(t('track.btn'))}</span>
+            </button>
             <span class="mode-pill ${session?.mode === 'cloud' ? 'cloud' : 'demo'} hide-mobile">
               <span class="mode-dot"></span>
               ${escapeHtml(t(`mode.${session?.mode || 'demo'}`))}
@@ -179,6 +191,16 @@ export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
       e.preventDefault();
       router.navigate(link.dataset.route);
     });
+  });
+
+  rootEl.querySelector('#btn-global-search')?.addEventListener('click', () => {
+    openGlobalSearchModal({
+      onOpenFile: (fileId) => openFileWorkspaceModal(fileId)
+    });
+  });
+
+  rootEl.querySelector('#btn-qr-track')?.addEventListener('click', () => {
+    openQrTrackingModal('');
   });
 
   rootEl.querySelector('#btn-toggle-lang')?.addEventListener('click', () => {

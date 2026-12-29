@@ -151,6 +151,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_001',
       inwardNumber: 'INW/2026/0101',
+      trackingCode: 'TS-INW20260101-DM01',
       inwardDate: today,
       senderOutwardNumber: 'GAD/EST/2026/4412',
       senderOutwardDate: daysAgoISO(1),
@@ -171,6 +172,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_002',
       inwardNumber: 'INW/2026/0102',
+      trackingCode: 'TS-INW20260102-DM02',
       inwardDate: today,
       senderOutwardNumber: 'RTI-APP-2026-88',
       senderOutwardDate: daysAgoISO(2),
@@ -191,6 +193,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_003',
       inwardNumber: 'INW/2026/0103',
+      trackingCode: 'TS-INW20260103-DM03',
       inwardDate: daysAgoISO(1),
       senderOutwardNumber: 'MLA/SRT/2026/19',
       senderOutwardDate: daysAgoISO(2),
@@ -211,6 +214,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_004',
       inwardNumber: 'INW/2026/0104',
+      trackingCode: 'TS-INW20260104-DM04',
       inwardDate: daysAgoISO(2),
       senderOutwardNumber: 'HC-GP/2026/903',
       senderOutwardDate: daysAgoISO(4),
@@ -231,6 +235,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_005',
       inwardNumber: 'INW/2026/0105',
+      trackingCode: 'TS-INW20260105-DM05',
       inwardDate: daysAgoISO(3),
       senderOutwardNumber: 'FD/GR/2026/118',
       senderOutwardDate: daysAgoISO(5),
@@ -251,6 +256,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_006',
       inwardNumber: 'INW/2026/0106',
+      trackingCode: 'TS-INW20260106-DM06',
       inwardDate: daysAgoISO(5),
       senderOutwardNumber: 'REV/DC/2026/775',
       senderOutwardDate: daysAgoISO(7),
@@ -271,6 +277,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_007',
       inwardNumber: 'INW/2026/0107',
+      trackingCode: 'TS-INW20260107-DM07',
       inwardDate: daysAgoISO(6),
       senderOutwardNumber: 'TAL/KAT/2026/312',
       senderOutwardDate: daysAgoISO(8),
@@ -291,6 +298,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_008',
       inwardNumber: 'INW/2026/0108',
+      trackingCode: 'TS-INW20260108-DM08',
       inwardDate: daysAgoISO(11),
       senderOutwardNumber: 'RTI/FA/2026/34',
       senderOutwardDate: daysAgoISO(13),
@@ -311,6 +319,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_009',
       inwardNumber: 'INW/2026/0109',
+      trackingCode: 'TS-INW20260109-DM09',
       inwardDate: daysAgoISO(16),
       senderOutwardNumber: 'NIC/GUJ/2026/204',
       senderOutwardDate: daysAgoISO(18),
@@ -331,6 +340,7 @@ export async function ensureDemoSeeded(forceReset = false) {
     {
       id: 'inw_010',
       inwardNumber: 'INW/2026/0110',
+      trackingCode: 'TS-INW20260110-DM10',
       inwardDate: daysAgoISO(22),
       senderOutwardNumber: 'GAD/CIR/2026/89',
       senderOutwardDate: daysAgoISO(24),
@@ -359,6 +369,7 @@ export async function ensureDemoSeeded(forceReset = false) {
       branch: 'Establishment Branch',
       inwardId: 'inw_002',
       inwardNumber: 'INW/2026/0102',
+      trackingCode: 'TS-INW20260102-DM02',
       inwardDate: today,
       senderOutwardNumber: 'RTI-APP-2026-88',
       senderOutwardDate: daysAgoISO(2),
@@ -377,6 +388,7 @@ export async function ensureDemoSeeded(forceReset = false) {
       branch: 'Establishment Branch',
       inwardId: 'inw_003',
       inwardNumber: 'INW/2026/0103',
+      trackingCode: 'TS-INW20260103-DM03',
       inwardDate: daysAgoISO(1),
       senderOutwardNumber: 'MLA/SRT/2026/19',
       senderOutwardDate: daysAgoISO(2),
@@ -395,6 +407,7 @@ export async function ensureDemoSeeded(forceReset = false) {
       branch: 'Legal & Establishment',
       inwardId: 'inw_004',
       inwardNumber: 'INW/2026/0104',
+      trackingCode: 'TS-INW20260104-DM04',
       inwardDate: daysAgoISO(2),
       senderOutwardNumber: 'HC-GP/2026/903',
       senderOutwardDate: daysAgoISO(4),
@@ -413,6 +426,7 @@ export async function ensureDemoSeeded(forceReset = false) {
       branch: 'Accounts & Establishment',
       inwardId: 'inw_005',
       inwardNumber: 'INW/2026/0105',
+      trackingCode: 'TS-INW20260105-DM05',
       inwardDate: daysAgoISO(3),
       senderOutwardNumber: 'FD/GR/2026/118',
       senderOutwardDate: daysAgoISO(5),
