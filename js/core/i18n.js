@@ -7,7 +7,7 @@ export const DICTIONARY = {
   en: {
     'app.name': 'TapalSetu',
     'app.tagline': 'Government Office Correspondence & Task Management',
-    'app.phaseBadge': 'TapalSetu v3.0',
+    'app.phaseBadge': 'TapalSetu v4.1',
 
     // Modes & Auth
     'mode.demo': 'Demo Mode',
@@ -501,12 +501,39 @@ export const DICTIONARY = {
     'pwa.wentOffline': 'You are offline. Local IndexedDB records remain available.',
     'dash.recentTasks': 'Recent Tasks',
     'dash.viewAllTasks': 'Open Task Manager',
+
+    // Phase 4 Step 1 — Official Print, PNG Seals, Auto-Cert & 5-Tab Inward
+    'prt.hfFontSize': 'Header/Footer Size (px)',
+    'prt.certFontSize': 'Certificate Size (px)',
+    'prt.letterheadMode': 'Letterhead Layout (No+Date & Circled Sr.No ①)',
+    'prt.cornerSeal': 'Stamp Official PNG Seal on Printed Pages',
+    'prt.autoCert': 'Auto-Append Official Register Certificate Page',
+    'prt.hfSlotsTitle': '4-Slot Page Header / Footer Configuration',
+    'prt.dragHint': 'Tick columns to display and drag ⋮⋮ (or use arrows) to reorder them.',
+    'prt.previewUpdated': 'Live A4 preview updated.',
+    'track.copyLink': 'Copy Tracking Link',
+    'track.linkCopied': 'Tracking link copied to clipboard.',
+    'inw.tabRegister': 'New Entry (Clerk)',
+    'inw.tabOfficer': 'With Officer',
+    'inw.tabBranch': 'At Branch',
+    'inw.tabTrack': 'Track',
+    'inw.tabAll': 'All Entries',
+    'inw.registerAndReceipt': 'Register & Generate QR Receipt',
+    'inw.officerQueueHint': 'Incoming correspondence registered by Registry Clerk awaiting Officer marking.',
+    'inw.branchInboxHint': 'Correspondence forwarded by Officer — receive directly into Worksheet Register.',
+    'inw.officerEmpty': 'No correspondence waiting for Officer marking.',
+    'inw.branchEmpty': 'No pending correspondence in your Branch Inbox.',
+    'inw.receiveToWorksheet': 'Receive → Worksheet',
+    'inw.stageRegistered': 'Registered',
+    'inw.stageForwarded': 'Officer Forwarded',
+    'inw.stageBranch': 'Branch / Worksheet',
+    'inw.stageDisposed': 'Disposed / Filed',
   },
 
   gu: {
     'app.name': 'ટપાલસેતુ',
     'app.tagline': 'સરકારી કચેરી ટપાલ વ્યવસ્થાપન અને કામગીરી પ્રણાલી',
-    'app.phaseBadge': 'ટપાલસેતુ v3.0',
+    'app.phaseBadge': 'ટપાલસેતુ v4.1',
 
     // Modes & Auth
     'mode.demo': 'ડેમો મોડ',
@@ -1000,6 +1027,33 @@ export const DICTIONARY = {
     'pwa.wentOffline': 'તમે ઓફલાઈન છો. લોકલ IndexedDB રેકોર્ડ્સ ઉપલબ્ધ રહેશે.',
     'dash.recentTasks': 'તાજેતરના ટાસ્ક',
     'dash.viewAllTasks': 'ટાસ્ક મેનેજર ખોલો',
+
+    // Phase 4 Step 1 — Official Print, PNG Seals, Auto-Cert & 5-Tab Inward
+    'prt.hfFontSize': 'હેડર/ફૂટર સાઈઝ (px)',
+    'prt.certFontSize': 'પ્રમાણપત્ર સાઈઝ (px)',
+    'prt.letterheadMode': 'લેટરહેડ લેઆઉટ (નં+તારીખ અને વર્તુળ ક્રમ ①)',
+    'prt.cornerSeal': 'દરેક પાના પર સત્તાવાર PNG રાઉન્ડ સીલ લગાવો',
+    'prt.autoCert': 'રજીસ્ટર પ્રમાણપત્ર પેજ આપોઆપ ઉમેરો',
+    'prt.hfSlotsTitle': '૪-સ્લોટ પેજ હેડર / ફૂટર ગોઠવણી',
+    'prt.dragHint': 'કોલમ પસંદ કરો અને ક્રમ બદલવા ⋮⋮ પકડીને ડ્રેગ કરો (અથવા તીર વાપરો).',
+    'prt.previewUpdated': 'લાઇવ A4 પ્રિવ્યૂ અપડેટ થયું.',
+    'track.copyLink': 'ટ્રેકિંગ લિંક કોપી',
+    'track.linkCopied': 'ટ્રેકિંગ લિંક ક્લિપબોર્ડમાં કોપી થઈ ગઈ.',
+    'inw.tabRegister': 'નવી નોંધણી (ક્લાર્ક)',
+    'inw.tabOfficer': 'ઓફિસર પાસે',
+    'inw.tabBranch': 'બ્રાન્ચ પર',
+    'inw.tabTrack': 'ટ્રેક કરો',
+    'inw.tabAll': 'તમામ એન્ટ્રીઓ',
+    'inw.registerAndReceipt': 'ટપાલ નોંધો અને QR પહોંચ બનાવો',
+    'inw.officerQueueHint': 'રજિસ્ટ્રી ક્લાર્ક દ્વારા નોંધાયેલ ટપાલો — અધિકારી અહીંથી બ્રાન્ચને ફોરવર્ડ કરે.',
+    'inw.branchInboxHint': 'અધિકારી દ્વારા ફોરવર્ડ થયેલ ટપાલો — સીધા વર્કશીટ રજીસ્ટરમાં સ્વીકારો.',
+    'inw.officerEmpty': 'ઓફિસર પાસે ફોરવર્ડ કરવા માટે કોઈ ટપાલ બાકી નથી.',
+    'inw.branchEmpty': 'તમારી શાખાના ઇનબોક્સમાં કોઈ પડતર ટપાલ નથી.',
+    'inw.receiveToWorksheet': 'સ્વીકારો → વર્કશીટ',
+    'inw.stageRegistered': 'નોંધણી થયેલ',
+    'inw.stageForwarded': 'અધિકારી ફોરવર્ડ',
+    'inw.stageBranch': 'શાખા / વર્કશીટ',
+    'inw.stageDisposed': 'નિકાલ / ફાઈલ',
   }
 };
 

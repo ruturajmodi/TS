@@ -40,6 +40,15 @@ function canModifyInwardRecord(session, record) {
   return false;
 }
 
+export function canViewFileNumber(record, session = state.get('session')) {
+  if (!record || !session?.user) return false;
+  if (session.user.role === ROLES.OFFICER) return true;
+  if (record.assignedTo && record.assignedTo === session.user.id) return true;
+  if (record.receivedById && record.receivedById === session.user.id) return true;
+  if (record.registeredById && record.registeredById === session.user.id && record.status === 'registered') return true;
+  return false;
+}
+
 export async function getActiveStaffList() {
   const users = await dbService.getAll(STORES.USERS);
   return users.filter((u) => u.status !== 'disabled');
@@ -336,11 +345,14 @@ export async function createWorksheetRecord(payload) {
   await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: record.id, operation: 'upsert', payload: record });
 
   if (linkedInward && linkedInward.status !== 'disposed') {
-    await dbService.update(STORES.INWARD, linkedInward.id, {
-      status: 'in_process',
+    const inwUpd = await dbService.update(STORES.INWARD, linkedInward.id, {
+      status: record.status === 'completed' ? 'disposed' : 'in_process',
+      worksheetId: record.id,
+      worksheetNumber: record.worksheetNumber,
       fileId: fileRef.fileId || linkedInward.fileId,
       fileNumber: fileRef.fileNumber || linkedInward.fileNumber
     });
+    await enqueueSyncChange({ storeName: STORES.INWARD, recordId: linkedInward.id, operation: 'upsert', payload: inwUpd, baseUpdatedAt: linkedInward.updatedAt });
     await dbService.create(STORES.FORWARDING_HISTORY, {
       inwardId: linkedInward.id,
       action: 'Worksheet Created',
@@ -387,6 +399,31 @@ export async function updateWorksheetRecord(id, payload) {
     remarks: (payload.remarks ?? existing.remarks).trim()
   });
   await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
+
+  if (existing.inwardId) {
+    const parentInw = await dbService.get(STORES.INWARD, existing.inwardId);
+    if (parentInw) {
+      const nextInwStatus = updated.status === 'completed' ? 'disposed' : parentInw.status;
+      const inwPatch = {
+        status: nextInwStatus,
+        worksheetNumber: updated.worksheetNumber,
+        fileId: fileRef.fileId || parentInw.fileId,
+        fileNumber: fileRef.fileNumber || parentInw.fileNumber
+      };
+      const inwUpd = await dbService.update(STORES.INWARD, parentInw.id, inwPatch);
+      await enqueueSyncChange({ storeName: STORES.INWARD, recordId: parentInw.id, operation: 'upsert', payload: inwUpd, baseUpdatedAt: parentInw.updatedAt });
+      if (updated.status === 'completed' && parentInw.status !== 'disposed') {
+        await dbService.create(STORES.FORWARDING_HISTORY, {
+          inwardId: parentInw.id,
+          action: 'Disposed (Worksheet Completed)',
+          fromUser: `${session.user.name} (${session.user.role})`,
+          toStage: fileRef.fileNumber ? `File ${fileRef.fileNumber}` : 'Filed',
+          branch: updated.branch || parentInw.branch,
+          remarks: updated.remarks || `Worksheet ${updated.worksheetNumber} marked completed.`
+        });
+      }
+    }
+  }
 
   await logActivity({
     action: 'WORKSHEET_UPDATED',

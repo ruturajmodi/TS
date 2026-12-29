@@ -9,7 +9,9 @@ import { exportToCsv } from '../services/backupService.js';
 import { getLang, labelCategory, labelPriority, labelStatus, t } from '../core/i18n.js';
 import { escapeHtml } from '../utils/dom.js';
 import { formatDate, isDateInRange } from '../utils/date.js';
-import { printRegisterTable } from '../utils/print.js';
+import { printRegisterTable, buildRegisterCertificateHtml, estimateRegisterPages } from '../utils/print.js';
+import { getOfficialSealDataUri } from '../utils/sealHelper.js';
+import { getOrderedVisibleColumns, openColumnPickerModal } from '../components/columnPicker.js';
 import { renderColumnChartSvg, renderDonutChartSvg, renderHorizontalBarChart } from '../utils/charts.js';
 import { iconSvg } from '../components/icons.js';
 import { showToast } from '../components/toast.js';
@@ -143,7 +145,7 @@ export async function renderAnalyticsModule(container) {
       bodyHtml = `
         <div class="dashboard-grid">
           <section class="card">
-            <div class="card-header"><h3 class="card-title">${escapeHtml(t('ana.chooseColumns'))}</h3></div>
+            <div class="card-header"><h3 class="card-title">${escapeHtml(t('ana.chooseColumns'))}</h3><button type="button" class="btn btn-secondary btn-sm" id="btn-ana-drag-cols">${iconSvg('columns', 14)} Drag &amp; Drop</button></div>
             <div class="card-body">
               <div class="form-field" style="margin-bottom:0.85rem;">
                 <label class="form-label">${escapeHtml(t('ana.dataset'))}</label>
@@ -222,8 +224,25 @@ export async function renderAnalyticsModule(container) {
       const tmp = stateLocal.selectedColKeys[idx]; stateLocal.selectedColKeys[idx] = stateLocal.selectedColKeys[swap]; stateLocal.selectedColKeys[swap] = tmp;
       loadAndRender();
     }));
-    container.querySelector('#btn-rep-pdf-portrait')?.addEventListener('click', () => printRegisterTable({ title: `${t('ana.title')} — ${t(`nav.${stateLocal.reportDataset}`, stateLocal.reportDataset)}`, columns: orderedCols, rows: activeDs.rows, orientation: 'portrait' }));
-    container.querySelector('#btn-rep-pdf-landscape')?.addEventListener('click', () => printRegisterTable({ title: `${t('ana.title')} — ${t(`nav.${stateLocal.reportDataset}`, stateLocal.reportDataset)}`, columns: orderedCols, rows: activeDs.rows, orientation: 'landscape' }));
+    container.querySelector('#btn-ana-drag-cols')?.addEventListener('click', () => {
+      openColumnPickerModal({
+        datasetKey: `report_${stateLocal.reportDataset}`,
+        allCols: activeDs.cols,
+        onChange: (st) => {
+          stateLocal.selectedColKeys = st.order.filter((k) => st.visible.includes(k));
+          loadAndRender();
+        }
+      });
+    });
+    const printAnalyticsReport = async (orientation) => {
+      const sealUri = await getOfficialSealDataUri(lang);
+      const rTitle = `${t('ana.title')} — ${t(`nav.${stateLocal.reportDataset}`, stateLocal.reportDataset)}`;
+      const estPages = estimateRegisterPages(activeDs.rows.length, { orientation, fontSize: 11 });
+      const certHtml = buildRegisterCertificateHtml({ totalPages: estPages, registerTitle: rTitle, sealDataUri: sealUri, lang });
+      printRegisterTable({ title: rTitle, columns: orderedCols, rows: activeDs.rows, orientation, letterheadMode: true, showCornerSeal: true, sealDataUri: sealUri, certificateHtml: certHtml });
+    };
+    container.querySelector('#btn-rep-pdf-portrait')?.addEventListener('click', () => printAnalyticsReport('portrait'));
+    container.querySelector('#btn-rep-pdf-landscape')?.addEventListener('click', () => printAnalyticsReport('landscape'));
     container.querySelector('#btn-rep-csv')?.addEventListener('click', () => { exportToCsv({ filename: `TapalSetu_${stateLocal.reportDataset}_Report`, columns: orderedCols, rows: activeDs.rows }); showToast('CSV downloaded (UTF-8 Gujarati compatible).', { type: 'success' }); });
   }
   await loadAndRender();

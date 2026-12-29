@@ -1,18 +1,37 @@
 /**
- * Acknowledgement Receipt Printing (with Offline SVG QR) & Privacy-Safe QR Tracking Lookup
+ * Acknowledgement Receipt Printing (with Full v1-40 Offline QR + PNG Round Office Seal)
+ * & Privacy-Safe QR Tracking Lookup + Copy Tracking Link
  */
 import { state } from '../core/state.js';
 import { getLang, labelCategory, labelStatus, t } from '../core/i18n.js';
 import { dbService, STORES } from '../services/db.js';
-import { lookupTrackingSafe } from '../services/correspondenceService.js';
+import { canViewFileNumber, lookupTrackingSafe } from '../services/correspondenceService.js';
 import { generateTrackingCode } from '../services/numberingService.js';
 import { buildTrackingUrl, renderQrSvg } from '../services/qrService.js';
+import { getOfficialSealDataUri } from '../utils/sealHelper.js';
 import { escapeHtml } from '../utils/dom.js';
 import { formatDate, formatDateTime } from '../utils/date.js';
 import { printHtmlDocument } from '../utils/print.js';
 import { iconSvg } from '../components/icons.js';
 import { openModal } from '../components/modal.js';
+import { showToast } from '../components/toast.js';
 import { openCorrespondenceDetailModal } from './dashboard.js';
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return true;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  return ok;
+}
 
 export async function openReceiptModal(inwardRecord) {
   if (!inwardRecord) return;
@@ -22,7 +41,6 @@ export async function openReceiptModal(inwardRecord) {
     ? (office.officeNameGu || office.officeNameEn)
     : (office.officeNameEn || office.officeNameGu);
 
-  // Ensure older records get a persistent tracking code when reprinting receipt
   let record = inwardRecord;
   if (!record.trackingCode && record.id) {
     const code = generateTrackingCode(record.inwardNumber);
@@ -32,15 +50,19 @@ export async function openReceiptModal(inwardRecord) {
   const trackingCode = record.trackingCode || generateTrackingCode(record.inwardNumber);
   const trackingUrl = buildTrackingUrl(trackingCode);
   const qrSvg = renderQrSvg(trackingUrl, { size: 146 });
+  const sealDataUri = await getOfficialSealDataUri(lang, officeName);
 
   const receiptMarkup = `
     <div class="receipt-box">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; padding-bottom:0.85rem; margin-bottom:0.85rem; border-bottom:2px solid var(--brand-800);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding-bottom:0.85rem; margin-bottom:0.85rem; border-bottom:2px solid var(--brand-800);">
         <div>
           <div style="font-size:1.05rem; font-weight:800; color:var(--brand-800);">${escapeHtml(officeName)}</div>
           <div style="font-size:0.84rem; font-weight:700; margin-top:0.15rem;">${escapeHtml(t('track.receiptTitle'))}</div>
         </div>
-        <span class="badge badge-brand mono">${escapeHtml(record.inwardNumber)}</span>
+        <div style="display:flex; align-items:center; gap:0.65rem;">
+          <span class="badge badge-brand mono">${escapeHtml(record.inwardNumber)}</span>
+          ${sealDataUri ? `<img src="${sealDataUri}" alt="Seal" style="width:48px; height:48px; object-fit:contain;" />` : ''}
+        </div>
       </div>
 
       <div class="receipt-grid">
@@ -73,6 +95,9 @@ export async function openReceiptModal(inwardRecord) {
     size: 'lg',
     body: receiptMarkup,
     footer: `
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-track-url" style="margin-right:auto;">
+        ${iconSvg('copy', 14)} ${escapeHtml(t('track.copyLink'))}
+      </button>
       <button type="button" class="btn btn-secondary" data-close-receipt>${escapeHtml(t('common.close'))}</button>
       <button type="button" class="btn btn-primary" id="btn-print-receipt">
         ${iconSvg('printer', 16)} ${escapeHtml(t('track.printReceipt'))}
@@ -80,21 +105,33 @@ export async function openReceiptModal(inwardRecord) {
     `,
     onMount: (dialog, close) => {
       dialog.querySelector('[data-close-receipt]').addEventListener('click', close);
+      dialog.querySelector('#btn-copy-track-url').addEventListener('click', async () => {
+        try {
+          await copyTextToClipboard(trackingUrl);
+          showToast(t('track.linkCopied'), { type: 'success' });
+        } catch {
+          showToast(trackingUrl, { type: 'info', duration: 6000 });
+        }
+      });
       dialog.querySelector('#btn-print-receipt').addEventListener('click', () => {
         printHtmlDocument({
           title: `${t('track.receiptTitle')} — ${record.inwardNumber}`,
           bodyHtml: receiptMarkup,
-          orientation: 'portrait'
+          orientation: 'portrait',
+          showCornerSeal: false,
+          sealDataUri
         });
       });
     }
   });
 }
 
-function renderTrackingResultCard(res, lang) {
+function renderTrackingResultCard(res, lang, fullRecord = null) {
   if (!res) {
     return `<div class="callout warning">${iconSvg('alert-triangle', 17)}<span>${escapeHtml(t('track.notFound'))}</span></div>`;
   }
+
+  const showFileNo = fullRecord && canViewFileNumber(fullRecord) && fullRecord.fileNumber;
 
   return `
     <div class="card" style="margin-top: 1rem;">
@@ -103,7 +140,7 @@ function renderTrackingResultCard(res, lang) {
           <div class="mono" style="font-weight:800; font-size:0.98rem;">${escapeHtml(res.inwardNumber)}</div>
           <div class="text-muted mono" style="font-size:0.76rem;">${escapeHtml(t('track.trackingCode'))}: ${escapeHtml(res.trackingCode)}</div>
         </div>
-        <span class="badge badge-info">${escapeHtml(labelStatus(res.status))}</span>
+        <span class="badge ${res.status === 'disposed' ? 'badge-success' : 'badge-info'}">${escapeHtml(labelStatus(res.status))}</span>
       </div>
       <div class="card-body">
         <div class="callout info" style="margin-bottom: 1rem;">
@@ -128,6 +165,12 @@ function renderTrackingResultCard(res, lang) {
             <span class="kv-label">${escapeHtml(t('fil.lastUpdated'))}</span>
             <span class="kv-value tabular">${escapeHtml(formatDateTime(res.updatedAt, lang))}</span>
           </div>
+          ${showFileNo ? `
+            <div class="kv-item">
+              <span class="kv-label">${escapeHtml(t('field.fileNo'))}</span>
+              <span class="kv-value mono"><strong>${escapeHtml(fullRecord.fileNumber)}</strong></span>
+            </div>
+          ` : ''}
         </div>
 
         <h4 style="font-size:0.86rem; margin-bottom:0.65rem;">${escapeHtml(t('field.forwardingHistory'))}</h4>
@@ -144,7 +187,7 @@ function renderTrackingResultCard(res, lang) {
         </div>
 
         ${res.isAuthenticated && res.recordId ? `
-          <div style="margin-top: 1rem; display:flex; justify-content:flex-end;">
+          <div style="margin-top: 1rem; display:flex; justify-content:flex-end; gap:0.5rem;">
             <button type="button" class="btn btn-primary btn-sm" id="btn-track-open-full" data-record-id="${escapeHtml(res.recordId)}">
               ${iconSvg('eye', 15)} ${escapeHtml(t('track.openFullRecord'))}
             </button>
@@ -181,7 +224,8 @@ export function openQrTrackingModal(initialCode = '') {
       const performLookup = async (code) => {
         if (!code.trim()) return;
         const res = await lookupTrackingSafe(code, { isAuthenticated });
-        resultBox.innerHTML = renderTrackingResultCard(res, lang);
+        const fullRec = (isAuthenticated && res?.recordId) ? await dbService.get(STORES.INWARD, res.recordId) : null;
+        resultBox.innerHTML = renderTrackingResultCard(res, lang, fullRec);
         resultBox.querySelector('#btn-track-open-full')?.addEventListener('click', async (e) => {
           const rec = await dbService.get(STORES.INWARD, e.currentTarget.dataset.recordId);
           close();
@@ -194,17 +238,11 @@ export function openQrTrackingModal(initialCode = '') {
         performLookup(input.value);
       });
 
-      if (initialCode) {
-        performLookup(initialCode);
-      }
+      if (initialCode) performLookup(initialCode);
     }
   });
 }
 
-/**
- * Safe Standalone Public Tracking View (when a visitor opens #/?track=TS-... while logged out).
- * Queries ONLY sanitized status milestones and never exposes confidential text.
- */
 export async function renderPublicTrackingView(rootEl, trackingCode, { onBackToLogin }) {
   const lang = getLang();
   let res = null;

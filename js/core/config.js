@@ -5,8 +5,8 @@
 export const APP_META = {
   name: 'TapalSetu',
   guName: 'ટપાલસેતુ',
-  version: '3.0.2-phase3',
-  phase: 3,
+  version: '4.1.0-phase4-step1',
+  phase: 4,
   dbVersion: 2,
   defaultSessionMinutes: 120
 };
@@ -51,19 +51,19 @@ export const NAV_SECTIONS = [
     id: 'correspondence',
     labelKey: 'nav.section.correspondence',
     items: [
-      { id: 'inward', path: 'inward', icon: 'inbox', labelKey: 'nav.inward', phase: 3, badgeKey: 'inward' },
-      { id: 'worksheets', path: 'worksheets', icon: 'clipboard-list', labelKey: 'nav.worksheets', phase: 3, badgeKey: 'worksheets' },
-      { id: 'outward', path: 'outward', icon: 'send', labelKey: 'nav.outward', phase: 3, badgeKey: 'outward' },
-      { id: 'pending', path: 'pending', icon: 'clock', labelKey: 'nav.pending', phase: 3, badgeKey: 'pending' },
+      { id: 'inward', path: 'inward', icon: 'inbox', labelKey: 'nav.inward', phase: 4, badgeKey: 'inward' },
+      { id: 'worksheets', path: 'worksheets', icon: 'clipboard-list', labelKey: 'nav.worksheets', phase: 4, badgeKey: 'worksheets' },
+      { id: 'outward', path: 'outward', icon: 'send', labelKey: 'nav.outward', phase: 4, badgeKey: 'outward' },
+      { id: 'pending', path: 'pending', icon: 'clock', labelKey: 'nav.pending', phase: 4, badgeKey: 'pending' },
       { id: 'master', path: 'master', icon: 'book-open', labelKey: 'nav.master', phase: 2 },
-      { id: 'files', path: 'files', icon: 'folder-kanban', labelKey: 'nav.files', phase: 3, badgeKey: 'files' }
+      { id: 'files', path: 'files', icon: 'folder-kanban', labelKey: 'nav.files', phase: 4, badgeKey: 'files' }
     ]
   },
   {
     id: 'productivity',
     labelKey: 'nav.section.management',
     items: [
-      { id: 'tasks', path: 'tasks', icon: 'check-square', labelKey: 'nav.tasks', phase: 3, badgeKey: 'tasks' },
+      { id: 'tasks', path: 'tasks', icon: 'check-square', labelKey: 'nav.tasks', phase: 4, badgeKey: 'tasks' },
       { id: 'analytics', path: 'analytics', icon: 'bar-chart-3', labelKey: 'nav.analytics', phase: 3 },
       { id: 'print', path: 'print', icon: 'printer', labelKey: 'nav.print', phase: 3 }
     ]

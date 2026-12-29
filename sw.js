@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tapalsetu-shell-v3.0.2';
+const CACHE_NAME = 'tapalsetu-shell-v4.1.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const SHELL_ASSETS = [
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
+  './assets/seals/seal-gu.png',
+  './assets/seals/seal-en.png',
   './css/auth.css',
   './css/base.css',
   './css/components.css',
@@ -14,6 +16,7 @@ const SHELL_ASSETS = [
   './css/tokens.css',
   './js/app.js',
   './js/components/appLockModal.js',
+  './js/components/columnPicker.js',
   './js/components/dataTable.js',
   './js/components/formFields.js',
   './js/components/icons.js',
@@ -63,14 +66,13 @@ const SHELL_ASSETS = [
   './js/utils/crypto.js',
   './js/utils/date.js',
   './js/utils/dom.js',
-  './js/utils/print.js'
+  './js/utils/print.js',
+  './js/utils/sealHelper.js'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
   );
 });
 
@@ -90,8 +92,6 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/firebase/firebase-config.js')) return;
 
-  // Network-First for HTML, JS & CSS so upgrades never suffer stale-module export mismatches;
-  // automatically falls back to offline cache when disconnected.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -121,7 +121,5 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
