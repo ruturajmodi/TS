@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TapalSetu Emblem">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B365D"/>
+      <stop offset="100%" stop-color="#0F2342"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6"/>
+  <!-- Stylized Bridge Arch (Setu) -->
+  <path d="M96 340 C150 225, 362 225, 416 340" fill="none" stroke="url(#gold)" stroke-width="26" stroke-linecap="round"/>
+  <line x1="88" y1="342" x2="424" y2="342" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <line x1="168" y1="278" x2="168" y2="342" stroke="rgba(255,255,255,0.65)" stroke-width="12" stroke-linecap="round"/>
+  <line x1="256" y1="255" x2="256" y2="342" stroke="rgba(255,255,255,0.85)" stroke-width="14" stroke-linecap="round"/>
+  <line x1="344" y1="278" x2="344" y2="342" stroke="rgba(255,255,255,0.65)" stroke-width="12" stroke-linecap="round"/>
+  <!-- Correspondence Envelope Crest -->
+  <rect x="166" y="114" width="180" height="114" rx="16" fill="#FFFFFF"/>
+  <polyline points="178,128 256,184 334,128" fill="none" stroke="#1B365D" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="398" r="14" fill="#F59E0B"/>
+</svg>

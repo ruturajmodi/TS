@@ -1,0 +1,12 @@
+# Local Firebase credentials (never commit real secrets)
+firebase/firebase-config.js
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+*.tmp
+node_modules/

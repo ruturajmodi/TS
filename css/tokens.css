@@ -1,0 +1,135 @@
+/* ==========================================================================
+   TapalSetu Design System Tokens
+   Civic Modern Aesthetic — Light Default + High-Legibility Dark Theme
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Shruti', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Civic Brand Palette */
+  --brand-950: #0C1B33;
+  --brand-900: #13284A;
+  --brand-800: #1B365D;
+  --brand-700: #24477A;
+  --brand-600: #2F5D9F;
+  --brand-100: #E8EFF9;
+  --brand-50:  #F3F7FC;
+
+  /* Civic Saffron-Amber Accent */
+  --accent-700: #B45309;
+  --accent-600: #C27803;
+  --accent-500: #D97706;
+  --accent-100: #FEF3C7;
+  --accent-50:  #FFFBEB;
+
+  /* Semantic Colors */
+  --success-700: #047857;
+  --success-100: #D1FAE5;
+  --success-50:  #ECFDF5;
+
+  --warning-700: #B45309;
+  --warning-100: #FEF3C7;
+  --warning-50:  #FFFBEB;
+
+  --danger-700:  #B91C1C;
+  --danger-600:  #DC2626;
+  --danger-100:  #FEE2E2;
+  --danger-50:   #FEF2F2;
+
+  --info-700:    #1D4ED8;
+  --info-100:    #DBEAFE;
+  --info-50:     #EFF6FF;
+
+  /* Surface & Text (Light Theme Default) */
+  --bg-canvas:     #F4F6F9;
+  --bg-surface:    #FFFFFF;
+  --bg-subtle:     #F8FAFC;
+  --bg-elevated:   #FFFFFF;
+  --bg-sidebar:    #142947;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --bg-sidebar-active: rgba(245, 158, 11, 0.16);
+
+  --text-primary:   #0F172A;
+  --text-secondary: #475569;
+  --text-muted:     #64748B;
+  --text-inverse:   #FFFFFF;
+  --text-sidebar:   #CBD5E1;
+  --text-sidebar-active: #FFFFFF;
+
+  --border-subtle:  #E2E8F0;
+  --border-strong:  #CBD5E1;
+  --border-focus:   #2F5D9F;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Spacing & Layout Dimensions */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 74px;
+  --header-height: 64px;
+  --bottom-nav-height: 64px;
+
+  /* Z-index Scale */
+  --z-base: 1;
+  --z-header: 30;
+  --z-sidebar: 40;
+  --z-backdrop: 50;
+  --z-drawer: 60;
+  --z-dropdown: 70;
+  --z-modal: 80;
+  --z-toast: 100;
+
+  /* Transitions */
+  --ease-fast: 140ms cubic-bezier(0.2, 0, 0, 1);
+  --ease-std:  220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  --bg-canvas:     #0B1220;
+  --bg-surface:    #111C2E;
+  --bg-subtle:     #162338;
+  --bg-elevated:   #192840;
+  --bg-sidebar:    #09111E;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --bg-sidebar-active: rgba(245, 158, 11, 0.2);
+
+  --text-primary:   #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted:     #94A3B8;
+
+  --border-subtle:  #23334D;
+  --border-strong:  #334869;
+  --border-focus:   #60A5FA;
+
+  --brand-100: #1D3254;
+  --brand-50:  #152540;
+  --success-50: #062C22;
+  --success-100: #064E3B;
+  --success-700: #34D399;
+  --warning-50: #332205;
+  --warning-100: #4A3008;
+  --warning-700: #FBBF24;
+  --danger-50: #331015;
+  --danger-100: #4C161D;
+  --danger-700: #F87171;
+  --info-50: #102447;
+  --info-100: #1A376B;
+  --info-700: #60A5FA;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.6);
+}

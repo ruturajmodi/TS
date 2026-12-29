@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B365D" />
+  <meta name="description" content="TapalSetu — Government Office Correspondence, Register, File & Task Management Application" />
+  <title>TapalSetu — ટપાલસેતુ</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+
+  <!-- Typography: Plus Jakarta Sans + Noto Sans Gujarati (graceful local fallback offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/auth.css" />
+</head>
+<body>
+  <noscript>
+    <div style="padding: 2rem; font-family: sans-serif; text-align: center;">
+      <h2>JavaScript Required / જાવાસ્ક્રિપ્ટ જરૂરી છે</h2>
+      <p>TapalSetu requires JavaScript enabled to run the correspondence management application.</p>
+    </div>
+  </noscript>
+
+  <div id="app" class="app-root">
+    <div class="boot-screen" role="status" aria-live="polite">
+      <div class="boot-card">
+        <img src="./assets/icons/icon.svg" alt="TapalSetu" width="56" height="56" class="boot-logo" />
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="boot-title">TapalSetu · ટપાલસેતુ</p>
+        <p class="boot-sub">Initializing workspace &amp; local database...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast & Modal Mount Points -->
+  <div id="toast-root" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <div id="modal-root"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+/* ==========================================================================
+   Authentication & Mode Selection Screen
+   ========================================================================== */
+
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  background: var(--bg-canvas);
+}
+
+.auth-hero {
+  background: linear-gradient(155deg, #0E203C 0%, #1B365D 58%, #224678 100%);
+  color: #FFFFFF;
+  padding: 3rem 3.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.18), transparent 48%);
+  pointer-events: none;
+}
+
+.auth-hero-top {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-emblem-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 2.2rem;
+}
+
+.auth-emblem-row img {
+  width: 52px;
+  height: 52px;
+}
+
+.auth-hero h1 {
+  color: #FFFFFF;
+  font-size: 2rem;
+  line-height: 1.2;
+  margin-bottom: 0.9rem;
+  letter-spacing: -0.02em;
+}
+
+.auth-hero-desc {
+  color: #CBD5E1;
+  font-size: 0.98rem;
+  max-width: 480px;
+  margin-bottom: 2rem;
+}
+
+.auth-feature-list {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 480px;
+}
+
+.auth-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.auth-feature-icon {
+  color: #FBBF24;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.auth-hero-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  font-size: 0.78rem;
+  color: #94A3B8;
+  padding-top: 2rem;
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem 1.5rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 448px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 1.75rem;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  gap: 0.5rem;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.28rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: 1.25rem;
+}
+
+.mode-tab {
+  border: none;
+  background: transparent;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.mode-tab.active {
+  background: var(--bg-surface);
+  color: var(--brand-800);
+  box-shadow: var(--shadow-xs);
+}
+
+[data-theme="dark"] .mode-tab.active {
+  color: #FFFFFF;
+}
+
+.demo-accounts-grid {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.demo-account-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  text-align: left;
+  transition: border-color var(--ease-fast), background var(--ease-fast);
+}
+
+.demo-account-chip:hover {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+}
+
+@media (max-width: 960px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+  .auth-hero {
+    padding: 1.6rem 1.25rem;
+  }
+  .auth-hero h1 {
+    font-size: 1.45rem;
+  }
+  .auth-feature-list,
+  .auth-hero-footer {
+    display: none;
+  }
+  .auth-hero-desc {
+    margin-bottom: 0;
+  }
+  .auth-panel {
+    padding: 1.25rem 1rem 2rem;
+  }
+}

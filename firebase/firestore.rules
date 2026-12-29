@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function officeUserDoc(officeId) {
+      return get(/databases/$(database)/documents/offices/$(officeId)/users/$(request.auth.uid));
+    }
+
+    function isActiveMember(officeId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/offices/$(officeId)/users/$(request.auth.uid))
+        && officeUserDoc(officeId).data.status == 'active';
+    }
+
+    function hasRole(officeId, role) {
+      return isActiveMember(officeId) && officeUserDoc(officeId).data.role == role;
+    }
+
+    function isOfficer(officeId) {
+      return hasRole(officeId, 'officer');
+    }
+
+    function hasRegisterPermission(officeId, registerId) {
+      return isOfficer(officeId)
+        || (isActiveMember(officeId)
+            && registerId in get(/databases/$(database)/documents/offices/$(officeId)/registerPermissions/$(request.auth.uid)).data.registers);
+    }
+
+    match /offices/{officeId} {
+      allow read: if isActiveMember(officeId);
+      allow write: if isOfficer(officeId);
+
+      match /users/{userId} {
+        allow read: if isActiveMember(officeId);
+        allow create, delete: if isOfficer(officeId);
+        allow update: if isOfficer(officeId)
+          || (isActiveMember(officeId)
+              && request.auth.uid == userId
+              && request.resource.data.role == resource.data.role
+              && request.resource.data.status == resource.data.status);
+      }
+
+      match /registerPermissions/{userId} {
+        allow read: if isOfficer(officeId) || (isActiveMember(officeId) && request.auth.uid == userId);
+        allow write: if isOfficer(officeId);
+      }
+
+      match /inward/{recordId} {
+        allow read: if hasRegisterPermission(officeId, 'inward') || hasRegisterPermission(officeId, 'pending') || hasRegisterPermission(officeId, 'master');
+        allow create: if isOfficer(officeId) || hasRole(officeId, 'registry_clerk');
+        allow update: if isOfficer(officeId)
+          || (hasRole(officeId, 'branch_employee') && resource.data.assignedTo == request.auth.uid);
+        allow delete: if isOfficer(officeId);
+      }
+
+      match /worksheets/{recordId} {
+        allow read: if hasRegisterPermission(officeId, 'worksheets') || hasRegisterPermission(officeId, 'master');
+        allow create, update: if isOfficer(officeId) || hasRegisterPermission(officeId, 'worksheets');
+        allow delete: if isOfficer(officeId);
+      }
+
+      match /outward/{recordId} {
+        allow read: if hasRegisterPermission(officeId, 'outward') || hasRegisterPermission(officeId, 'master');
+        allow create, update: if isOfficer(officeId) || hasRegisterPermission(officeId, 'outward');
+        allow delete: if isOfficer(officeId);
+      }
+
+      match /files/{fileId} {
+        allow read: if hasRegisterPermission(officeId, 'files');
+        allow create, update: if isOfficer(officeId) || hasRegisterPermission(officeId, 'files');
+        allow delete: if isOfficer(officeId);
+      }
+
+      match /tasks/{taskId} {
+        allow read: if isOfficer(officeId)
+          || (hasRegisterPermission(officeId, 'tasks') && resource.data.assignedUserId == request.auth.uid);
+        allow create, update: if isOfficer(officeId) || hasRegisterPermission(officeId, 'tasks');
+        allow delete: if isOfficer(officeId);
+      }
+
+      match /settings/{settingId} {
+        allow read: if isActiveMember(officeId);
+        allow write: if isOfficer(officeId);
+      }
+
+      match /activityLogs/{logId} {
+        allow read: if isOfficer(officeId);
+        allow create: if isActiveMember(officeId);
+        allow update, delete: if false;
+      }
+
+      match /forwardingHistory/{entryId} {
+        allow read: if isActiveMember(officeId);
+        allow create: if isActiveMember(officeId);
+        allow update, delete: if false;
+      }
+
+      match /{collectionName}/{docId} {
+        allow read: if isActiveMember(officeId);
+        allow write: if isOfficer(officeId);
+      }
+    }
+  }
+}
