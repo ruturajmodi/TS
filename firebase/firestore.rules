@@ -53,6 +53,7 @@ service cloud.firestore {
         allow read: if hasRegisterPermission(officeId, 'inward') || hasRegisterPermission(officeId, 'pending') || hasRegisterPermission(officeId, 'master');
         allow create: if isOfficer(officeId) || hasRole(officeId, 'registry_clerk');
         allow update: if isOfficer(officeId)
+          || (hasRole(officeId, 'registry_clerk') && resource.data.status == 'registered')
           || (hasRole(officeId, 'branch_employee') && resource.data.assignedTo == request.auth.uid);
         allow delete: if isOfficer(officeId);
       }
@@ -97,6 +98,27 @@ service cloud.firestore {
         allow read: if isActiveMember(officeId);
         allow create: if isActiveMember(officeId);
         allow update, delete: if false;
+      }
+
+      match /categories/{catId} {
+        allow read: if isActiveMember(officeId);
+        allow write: if isOfficer(officeId) || hasRegisterPermission(officeId, 'tasks');
+      }
+
+      match /customFields/{fieldId} {
+        allow read: if isActiveMember(officeId);
+        allow write: if isOfficer(officeId);
+      }
+
+      match /attachments/{attId} {
+        allow read: if hasRegisterPermission(officeId, 'files') || hasRegisterPermission(officeId, 'inward');
+        allow create, update: if isOfficer(officeId) || hasRegisterPermission(officeId, 'files');
+        allow delete: if isOfficer(officeId);
+      }
+
+      match /backups/{backupId} {
+        allow read, create: if isOfficer(officeId) || hasRegisterPermission(officeId, 'backup') || hasRegisterPermission(officeId, 'tasks');
+        allow update, delete: if isOfficer(officeId);
       }
 
       match /{collectionName}/{docId} {

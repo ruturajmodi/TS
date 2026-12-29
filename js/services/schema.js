@@ -3,7 +3,7 @@
  * Covers all 13 logical data stores with consistent IDs and relational keys.
  */
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORES = {
   USERS: 'users',
@@ -18,7 +18,8 @@ export const STORES = {
   ACTIVITY_LOGS: 'activityLogs',
   REGISTER_PERMISSIONS: 'registerPermissions',
   ATTACHMENTS: 'attachments',
-  FORWARDING_HISTORY: 'forwardingHistory'
+  FORWARDING_HISTORY: 'forwardingHistory',
+  SYNC_QUEUE: 'syncQueue'
 };
 
 export const STORE_DEFINITIONS = {
@@ -142,6 +143,15 @@ export const STORE_DEFINITIONS = {
       { name: 'inwardId', keyPath: 'inwardId', unique: false },
       { name: 'createdAt', keyPath: 'createdAt', unique: false }
     ]
+  },
+  [STORES.SYNC_QUEUE]: {
+    prefix: 'syn',
+    required: ['storeName', 'recordId', 'operation'],
+    indexes: [
+      { name: 'status', keyPath: 'status', unique: false },
+      { name: 'storeName', keyPath: 'storeName', unique: false },
+      { name: 'createdAt', keyPath: 'createdAt', unique: false }
+    ]
   }
 };
 
@@ -174,6 +184,14 @@ export const MIGRATIONS = {
         for (const idx of def.indexes) {
           store.createIndex(idx.name, idx.keyPath, { unique: Boolean(idx.unique) });
         }
+      }
+    }
+  },
+  2: (db) => {
+    if (!db.objectStoreNames.contains(STORES.SYNC_QUEUE)) {
+      const store = db.createObjectStore(STORES.SYNC_QUEUE, { keyPath: 'id' });
+      for (const idx of STORE_DEFINITIONS[STORES.SYNC_QUEUE].indexes) {
+        store.createIndex(idx.name, idx.keyPath, { unique: Boolean(idx.unique) });
       }
     }
   }

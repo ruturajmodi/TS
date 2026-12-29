@@ -6,6 +6,7 @@ import { dbService, STORES } from './db.js';
 import { allocateNextNumber, generateTrackingCode } from './numberingService.js';
 import { logActivity } from './activityService.js';
 import { hasPermission, refreshNavCounts } from './authService.js';
+import { enqueueSyncChange } from './syncService.js';
 import { state } from '../core/state.js';
 import { ROLES } from '../core/config.js';
 import { toISODate } from '../utils/date.js';
@@ -93,8 +94,10 @@ export async function createInwardRecord(payload) {
     fileId: fileRef.fileId,
     fileNumber: fileRef.fileNumber,
     registeredById: session.user.id,
-    registeredByName: session.user.name
+    registeredByName: session.user.name,
+    customFields: payload.customFields && typeof payload.customFields === 'object' ? { ...payload.customFields } : {}
   });
+  await enqueueSyncChange({ storeName: STORES.INWARD, recordId: record.id, operation: 'upsert', payload: record });
 
   await dbService.create(STORES.FORWARDING_HISTORY, {
     inwardId: record.id,
@@ -138,8 +141,10 @@ export async function updateInwardRecord(id, payload) {
     remarks: (payload.remarks ?? existing.remarks).trim(),
     fileId: fileRef.fileId,
     fileNumber: fileRef.fileNumber,
-    trackingCode: existing.trackingCode || generateTrackingCode(existing.inwardNumber)
+    trackingCode: existing.trackingCode || generateTrackingCode(existing.inwardNumber),
+    customFields: { ...(existing.customFields || {}), ...(payload.customFields || {}) }
   });
+  await enqueueSyncChange({ storeName: STORES.INWARD, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await logActivity({
     action: 'INWARD_UPDATED',
@@ -160,6 +165,7 @@ export async function deleteInwardRecord(id) {
   if (!existing) throw new Error('Inward record not found.');
 
   await dbService.remove(STORES.INWARD, id);
+  await enqueueSyncChange({ storeName: STORES.INWARD, recordId: id, operation: 'delete', baseUpdatedAt: existing.updatedAt });
   await logActivity({
     action: 'INWARD_DELETED',
     entityType: 'inward',
@@ -191,6 +197,7 @@ export async function forwardInwardToBranch(id, { branch, assignedTo, instructio
     status: 'forwarded',
     forwardingInstructions: (instructions || '').trim()
   });
+  await enqueueSyncChange({ storeName: STORES.INWARD, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await dbService.create(STORES.FORWARDING_HISTORY, {
     inwardId: id,
@@ -228,6 +235,7 @@ export async function receiveAssignedInward(id, { remarks = '' } = {}) {
     receivedById: session.user.id,
     receivedByName: session.user.name
   });
+  await enqueueSyncChange({ storeName: STORES.INWARD, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await dbService.create(STORES.FORWARDING_HISTORY, {
     inwardId: id,
@@ -260,6 +268,7 @@ export async function updateInwardProcessing(id, { status, remarks = '' }) {
     status,
     remarks: remarks.trim() ? remarks.trim() : existing.remarks
   });
+  await enqueueSyncChange({ storeName: STORES.INWARD, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await dbService.create(STORES.FORWARDING_HISTORY, {
     inwardId: id,
@@ -324,6 +333,7 @@ export async function createWorksheetRecord(payload) {
     createdById: session.user.id,
     createdByName: session.user.name
   });
+  await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: record.id, operation: 'upsert', payload: record });
 
   if (linkedInward && linkedInward.status !== 'disposed') {
     await dbService.update(STORES.INWARD, linkedInward.id, {
@@ -376,6 +386,7 @@ export async function updateWorksheetRecord(id, payload) {
     fileNumber: fileRef.fileNumber,
     remarks: (payload.remarks ?? existing.remarks).trim()
   });
+  await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await logActivity({
     action: 'WORKSHEET_UPDATED',
@@ -395,6 +406,7 @@ export async function deleteWorksheetRecord(id) {
   const existing = await dbService.get(STORES.WORKSHEETS, id);
   if (!existing) throw new Error('Worksheet not found.');
   await dbService.remove(STORES.WORKSHEETS, id);
+  await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: id, operation: 'delete', baseUpdatedAt: existing.updatedAt });
   await logActivity({
     action: 'WORKSHEET_DELETED',
     entityType: 'worksheets',
@@ -444,8 +456,10 @@ export async function createOutwardRecord(payload) {
     status: payload.status || 'dispatched',
     remarks: (payload.remarks || '').trim(),
     dispatchedById: session.user.id,
-    dispatchedByName: session.user.name
+    dispatchedByName: session.user.name,
+    customFields: payload.customFields && typeof payload.customFields === 'object' ? { ...payload.customFields } : {}
   });
+  await enqueueSyncChange({ storeName: STORES.OUTWARD, recordId: record.id, operation: 'upsert', payload: record });
 
   await logActivity({
     action: 'OUTWARD_CREATED',
@@ -474,8 +488,10 @@ export async function updateOutwardRecord(id, payload) {
     fileNumber: fileRef.fileNumber,
     attachmentCount: Math.max(0, Number(payload.attachmentCount ?? existing.attachmentCount) || 0),
     status: payload.status || existing.status,
-    remarks: (payload.remarks ?? existing.remarks).trim()
+    remarks: (payload.remarks ?? existing.remarks).trim(),
+    customFields: { ...(existing.customFields || {}), ...(payload.customFields || {}) }
   });
+  await enqueueSyncChange({ storeName: STORES.OUTWARD, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await logActivity({
     action: 'OUTWARD_UPDATED',
@@ -495,6 +511,7 @@ export async function deleteOutwardRecord(id) {
   const existing = await dbService.get(STORES.OUTWARD, id);
   if (!existing) throw new Error('Outward record not found.');
   await dbService.remove(STORES.OUTWARD, id);
+  await enqueueSyncChange({ storeName: STORES.OUTWARD, recordId: id, operation: 'delete', baseUpdatedAt: existing.updatedAt });
   await logActivity({
     action: 'OUTWARD_DELETED',
     entityType: 'outward',
@@ -563,16 +580,18 @@ export async function disposeInwardRecord(inwardId, {
         remarks: (disposalRemarks || '').trim()
       }
     });
+    await enqueueSyncChange({ storeName: STORES.INWARD, recordId: inward.id, operation: 'upsert', payload: updatedInward, baseUpdatedAt: inward.updatedAt });
 
     // Complete any linked open worksheets automatically
     const linkedWorksheets = await dbService.queryByIndex(STORES.WORKSHEETS, 'inwardId', inward.id);
     for (const wks of linkedWorksheets) {
       if (wks.status !== 'completed') {
-        await dbService.update(STORES.WORKSHEETS, wks.id, {
+        const wksUpd = await dbService.update(STORES.WORKSHEETS, wks.id, {
           status: 'completed',
           fileId: fileRef.fileId || wks.fileId,
           fileNumber: fileRef.fileNumber || wks.fileNumber
         });
+        await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: wks.id, operation: 'upsert', payload: wksUpd, baseUpdatedAt: wks.updatedAt });
       }
     }
 
@@ -630,6 +649,7 @@ export async function createOnlineFile(payload) {
     remarks: (payload.remarks || '').trim(),
     notes: []
   });
+  await enqueueSyncChange({ storeName: STORES.FILES, recordId: record.id, operation: 'upsert', payload: record });
 
   await logActivity({
     action: 'FILE_CREATED',
@@ -658,6 +678,7 @@ export async function updateOnlineFile(id, payload) {
     status: payload.status || existing.status,
     remarks: (payload.remarks ?? existing.remarks).trim()
   });
+  await enqueueSyncChange({ storeName: STORES.FILES, recordId: id, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
 
   await logActivity({
     action: 'FILE_UPDATED',
@@ -684,6 +705,7 @@ export async function addFileNote(fileId, noteText) {
   };
   const notes = [...(Array.isArray(existing.notes) ? existing.notes : []), note];
   const updated = await dbService.update(STORES.FILES, fileId, { notes });
+  await enqueueSyncChange({ storeName: STORES.FILES, recordId: fileId, operation: 'upsert', payload: updated, baseUpdatedAt: existing.updatedAt });
   await logActivity({
     action: 'FILE_NOTE_ADDED',
     entityType: 'files',
@@ -708,14 +730,19 @@ export async function addFileAttachment(fileId, { fileName, fileType = '', fileS
     note: String(note || '').trim(),
     uploadedBy: session.user.name
   });
-  await dbService.update(STORES.FILES, fileId, { updatedAt: new Date().toISOString() });
+  await enqueueSyncChange({ storeName: STORES.ATTACHMENTS, recordId: att.id, operation: 'upsert', payload: att });
+  const fileUpd = await dbService.update(STORES.FILES, fileId, { updatedAt: new Date().toISOString() });
+  await enqueueSyncChange({ storeName: STORES.FILES, recordId: fileId, operation: 'upsert', payload: fileUpd, baseUpdatedAt: file.updatedAt });
   return att;
 }
 
 export async function removeAttachment(attId) {
   const session = requireSession();
   if (!hasPermission('files')) throw new Error('PERMISSION_DENIED');
-  return dbService.remove(STORES.ATTACHMENTS, attId);
+  const existing = await dbService.get(STORES.ATTACHMENTS, attId);
+  await dbService.remove(STORES.ATTACHMENTS, attId);
+  if (existing) await enqueueSyncChange({ storeName: STORES.ATTACHMENTS, recordId: attId, operation: 'delete', baseUpdatedAt: existing.updatedAt });
+  return true;
 }
 
 export async function getFileBundle(fileId) {
@@ -797,10 +824,12 @@ export async function linkRecordToFile(entityType, recordId, fileId) {
   if (!storeName) throw new Error(`Unsupported entity type: ${entityType}`);
 
   // Pointer update ONLY — never duplicates the record
+  const prevRec = await dbService.get(storeName, recordId);
   const updated = await dbService.update(storeName, recordId, {
     fileId: file.id,
     fileNumber: file.fileNumber
   });
+  await enqueueSyncChange({ storeName, recordId, operation: 'upsert', payload: updated, baseUpdatedAt: prevRec?.updatedAt });
   await dbService.update(STORES.FILES, file.id, { updatedAt: new Date().toISOString() });
   await logActivity({
     action: 'RECORD_LINKED_TO_FILE',
@@ -818,7 +847,10 @@ export async function unlinkRecordFromFile(entityType, recordId) {
   const storeName = storeMap[entityType];
   if (!storeName) throw new Error(`Unsupported entity type: ${entityType}`);
 
-  return dbService.update(storeName, recordId, { fileId: '', fileNumber: '' });
+  const prevRec = await dbService.get(storeName, recordId);
+  const updated = await dbService.update(storeName, recordId, { fileId: '', fileNumber: '' });
+  await enqueueSyncChange({ storeName, recordId, operation: 'upsert', payload: updated, baseUpdatedAt: prevRec?.updatedAt });
+  return updated;
 }
 
 /**
@@ -877,7 +909,8 @@ export async function autoLinkExistingRecords(targetFileId = null) {
     if (r.fileId && (!targetFileId || r.fileId !== targetFileId)) continue;
     const match = findBestFile(r);
     if (match && r.fileId !== match.id) {
-      await dbService.update(STORES.INWARD, r.id, { fileId: match.id, fileNumber: match.fileNumber });
+      const upd = await dbService.update(STORES.INWARD, r.id, { fileId: match.id, fileNumber: match.fileNumber });
+      await enqueueSyncChange({ storeName: STORES.INWARD, recordId: r.id, operation: 'upsert', payload: upd, baseUpdatedAt: r.updatedAt });
       linkedCount++;
     }
   }
@@ -886,7 +919,8 @@ export async function autoLinkExistingRecords(targetFileId = null) {
     if (r.fileId && (!targetFileId || r.fileId !== targetFileId)) continue;
     const match = findBestFile(r);
     if (match && r.fileId !== match.id) {
-      await dbService.update(STORES.OUTWARD, r.id, { fileId: match.id, fileNumber: match.fileNumber });
+      const upd = await dbService.update(STORES.OUTWARD, r.id, { fileId: match.id, fileNumber: match.fileNumber });
+      await enqueueSyncChange({ storeName: STORES.OUTWARD, recordId: r.id, operation: 'upsert', payload: upd, baseUpdatedAt: r.updatedAt });
       linkedCount++;
     }
   }
@@ -895,7 +929,8 @@ export async function autoLinkExistingRecords(targetFileId = null) {
     if (r.fileId && (!targetFileId || r.fileId !== targetFileId)) continue;
     const match = findBestFile(r);
     if (match && r.fileId !== match.id) {
-      await dbService.update(STORES.WORKSHEETS, r.id, { fileId: match.id, fileNumber: match.fileNumber });
+      const upd = await dbService.update(STORES.WORKSHEETS, r.id, { fileId: match.id, fileNumber: match.fileNumber });
+      await enqueueSyncChange({ storeName: STORES.WORKSHEETS, recordId: r.id, operation: 'upsert', payload: upd, baseUpdatedAt: r.updatedAt });
       linkedCount++;
     }
   }
@@ -978,7 +1013,8 @@ export async function runGlobalSearch(rawQuery, { scope = 'all', category = '', 
 
   if (scope === 'all' || scope === 'inward' || scope === 'master') {
     for (const r of inward) {
-      if (checkMatch([r.inwardNumber, r.trackingCode, r.subject, r.senderName, r.fileNumber, r.inwardDate, r.category, r.branch, r.senderOutwardNumber], r.category, r.inwardDate)) {
+      const cfVals = Object.values(r.customFields || {}).flat();
+      if (checkMatch([r.inwardNumber, r.trackingCode, r.subject, r.senderName, r.fileNumber, r.inwardDate, r.category, r.branch, r.senderOutwardNumber, ...cfVals], r.category, r.inwardDate)) {
         results.push({
           id: r.id,
           kind: 'inward',
@@ -1016,7 +1052,8 @@ export async function runGlobalSearch(rawQuery, { scope = 'all', category = '', 
 
   if (scope === 'all' || scope === 'outward' || scope === 'master') {
     for (const r of outward) {
-      if (checkMatch([r.outwardNumber, r.relatedInwardNumber, r.subject, r.recipientName, r.fileNumber, r.outwardDate, r.category, r.dispatchMethod], r.category || 'general', r.outwardDate)) {
+      const cfValsOut = Object.values(r.customFields || {}).flat();
+      if (checkMatch([r.outwardNumber, r.relatedInwardNumber, r.subject, r.recipientName, r.fileNumber, r.outwardDate, r.category, r.dispatchMethod, ...cfValsOut], r.category || 'general', r.outwardDate)) {
         results.push({
           id: r.id,
           kind: 'outward',

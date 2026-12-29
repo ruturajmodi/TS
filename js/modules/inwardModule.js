@@ -16,6 +16,7 @@ import {
   updateInwardRecord
 } from '../services/correspondenceService.js';
 import { previewNextNumber } from '../services/numberingService.js';
+import { extractAndValidateCustomFields, formatCustomFieldValue, getCustomFieldsFor, renderDynamicCustomFieldsHtml } from '../services/customFieldService.js';
 import { state } from '../core/state.js';
 import { ROLES } from '../core/config.js';
 import { getLang, labelCategory, labelPriority, labelStatus, t } from '../core/i18n.js';
@@ -46,9 +47,10 @@ function priorityBadge(p) {
 
 export async function openInwardFormModal(existing = null, { onSaved } = {}) {
   const isEdit = Boolean(existing);
-  const [files, nextNo] = await Promise.all([
+  const [files, nextNo, customFields] = await Promise.all([
     dbService.getAll(STORES.FILES),
-    isEdit ? Promise.resolve(existing.inwardNumber) : previewNextNumber('inward')
+    isEdit ? Promise.resolve(existing.inwardNumber) : previewNextNumber('inward'),
+    getCustomFieldsFor('inward')
   ]);
 
   const fileOptions = [
@@ -151,6 +153,7 @@ export async function openInwardFormModal(existing = null, { onSaved } = {}) {
         value: isEdit ? (existing.remarks || '') : '',
         fullWidth: true
       })}
+      ${renderDynamicCustomFieldsHtml(customFields, isEdit ? (existing.customFields || {}) : {}, { isEdit })}
       <div id="inward-form-error" class="form-error form-field full"></div>
     </form>
   `;
@@ -191,16 +194,18 @@ export async function openInwardFormModal(existing = null, { onSaved } = {}) {
           senderName: { required: true },
           subject: { required: true }
         });
-        if (!check.valid) return;
+        const cfCheck = extractAndValidateCustomFields(form, customFields, isEdit ? (existing.customFields || {}) : {});
+        if (!check.valid || !cfCheck.valid) return;
+        const submitPayload = { ...check.data, customFields: cfCheck.values };
 
         try {
           if (isEdit) {
-            const updated = await updateInwardRecord(existing.id, check.data);
+            const updated = await updateInwardRecord(existing.id, submitPayload);
             showToast(t('common.updated'), { type: 'success' });
             close();
             if (typeof onSaved === 'function') onSaved(updated);
           } else {
-            const created = await createInwardRecord(check.data);
+            const created = await createInwardRecord(submitPayload);
             showToast(`${t('common.saved')} (${created.inwardNumber})`, { type: 'success' });
             close();
             if (typeof onSaved === 'function') onSaved(created);
@@ -382,7 +387,15 @@ export async function renderInwardModule(container) {
     const canRegister = role === ROLES.OFFICER || role === ROLES.REGISTRY_CLERK;
     const isOfficer = role === ROLES.OFFICER;
 
-    const allRecords = await dbService.getAll(STORES.INWARD);
+    const [rawRecords, regCustomFields, searchableCustomFields] = await Promise.all([
+      dbService.getAll(STORES.INWARD),
+      getCustomFieldsFor('inward', { flag: 'showInRegister' }),
+      getCustomFieldsFor('inward', { flag: 'searchable' })
+    ]);
+    const allRecords = rawRecords.map((r) => ({
+      ...r,
+      _cfSearch: searchableCustomFields.map((f) => formatCustomFieldValue(f, r.customFields?.[f.id])).join(' ')
+    }));
     const totalCount = allRecords.length;
     const registeredCount = allRecords.filter((r) => r.status === 'registered').length;
     const inFlowCount = allRecords.filter((r) => ['forwarded', 'received', 'in_process'].includes(r.status)).length;
@@ -435,7 +448,7 @@ export async function renderInwardModule(container) {
       rows: allRecords,
       pageSize: 8,
       defaultSort: { key: 'inwardDate', dir: 'desc' },
-      searchFields: ['inwardNumber', 'trackingCode', 'senderOutwardNumber', 'senderName', 'subject', 'fileNumber', 'branch', 'assignedName'],
+      searchFields: ['inwardNumber', 'trackingCode', 'senderOutwardNumber', 'senderName', 'subject', 'fileNumber', 'branch', 'assignedName', '_cfSearch'],
       filters: [
         {
           key: 'category',
@@ -497,6 +510,11 @@ export async function renderInwardModule(container) {
           sortable: true,
           render: (r) => `<span class="badge ${statusBadge(r.status)}">${escapeHtml(labelStatus(r.status))}</span>`
         },
+        ...regCustomFields.map((f) => ({
+          key: `cf_${f.id}`,
+          label: f.name,
+          render: (r) => escapeHtml(formatCustomFieldValue(f, r.customFields?.[f.id]))
+        })),
         {
           key: 'actions',
           label: t('field.actions'),

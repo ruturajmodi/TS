@@ -8,8 +8,45 @@
             ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('role').val() === 'officer'"
           }
         },
+        "registerPermissions": {
+          "$uid": {
+            ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('role').val() === 'officer'"
+          }
+        },
+        "inward": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "worksheets": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "outward": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "files": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "attachments": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "tasks": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "categories": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "customFields": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('role').val() === 'officer'"
+        },
         "settings": {
           ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('role').val() === 'officer'"
+        },
+        "backups": {
+          ".write": "auth != null && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+        },
+        "forwardingHistory": {
+          "$entryId": {
+            ".write": "auth != null && !data.exists() && root.child('offices').child($officeId).child('users').child(auth.uid).child('status').val() === 'active'"
+          }
         },
         "activityLogs": {
           "$logId": {

@@ -1,29 +1,14 @@
-# TapalSetu · ટપાલસેતુ
+# TapalSetu · ટપાલસેતુ (v3.0.0 — Complete Phases 1, 2 & 3)
 
-Modern, mobile-responsive, bilingual (**Gujarati & English**) Government Office Correspondence, Register, File, and Task Management Progressive Web Application.
+A modular, mobile-responsive, bilingual (**Gujarati & English**) Government Office Correspondence, File, Task, Analytics & Print Management Progressive Web Application (zero build step, GitHub Pages & GitHub Desktop ready).
 
-## Current Status: Phase 2 — Complete Correspondence & File Management (Completed)
+## Features Included
+- **Phase 1 — Foundation**: Responsive light/dark government-office shell, isolated Demo Mode (`officer` / `clerk` / `employee`, password `demo123`) & Firebase Auth Cloud Mode, IndexedDB v2 (14 stores, non-destructive migration, live CRUD self-test), bilingual EN/GU switcher.
+- **Phase 2 — Correspondence & Files**: Inward Register & Clerk→Officer→Branch forwarding workflow, Worksheets, Outward Register + Smart Fill, Pending Register, Atomic Two-Path Disposal Workflow, Zero-Duplication Master Register with customizable columns, Online Files (Auto-Link, Timeline, Notes, Attachments), Offline ISO-18004 QR Receipts & Privacy-Safe Tracking (`#/?track=...`), Global Search (`Ctrl+K`).
+- **Phase 3 — Tasks, Analytics, Print, Admin, Cloud Sync & PWA**: Task Manager (My/All/Calendar, Overdue, Daily/Weekly/Monthly recurrence with duplicate guard, Categories, independent Task Backup), Analytics & Report Builder (offline SVG charts, date/category/status/branch filters, PDF Portrait/Landscape, UTF-8 BOM CSV), Official Print & Export Manager (A4 live preview, Acknowledgement Certificate), User Management (safeguards + selective register permissions), Full Settings Suite (App Lock PIN, Numbering + safeguarded reset, Staff Directory, live EN/GU Label Editor, 13-type Dynamic Custom Fields integrated into forms/search/views/registers/reports/CSV, password-protected Danger Zone), Local/Cloud Backup & Restore (Merge vs Full Restore), Firestore Cloud Sync Queue & Conflict Resolution, and Offline PWA (`sw.js` v3.0.0).
 
-### Implemented in Phase 1 (Preserved & Active)
-- Modular ES-Module architecture (zero build step, GitHub Pages & GitHub Desktop ready).
-- Responsive Government-Office Shell (light default + dark theme, collapsible sidebar, mobile drawer, bottom nav, responsive card-tables).
-- Isolated Demo Mode (`TapalSetu_Demo_DB`) with 3 role accounts (`officer`, `clerk`, `employee`, password `demo123`) & Firebase Cloud Auth integration ready.
-- Centralized versioned IndexedDB engine (13 object stores, automatic IDs/timestamps, validation, CRUD self-test in Settings).
-- Live Dashboard computed dynamically from IndexedDB records.
-
-### Implemented in Phase 2
-- **Inward Register & Forwarding Workflow**: Automatic unique inward numbering, Edit/View/Authorized Delete, Officer → Branch/Employee forwarding, Branch Receive authorization checks (prevents unauthorized branch modification), complete forwarding history.
-- **Worksheet Register**: Auto-numbered worksheets with smart-fill linkage to Inward records & Online Files, pending/completed tracking, and clean A4 printable Worksheet Register.
-- **Outward Register**: Automatic outward numbering, Smart Fill from Pending Inward, File/Inward linking, search/dispatch filters, and clean A4 printable Outward Register.
-- **Pending Correspondence Register**: Dedicated pending view with Date & Register No. sorting, Category/Priority filters, responsible branch/employee display, and direct Disposal trigger.
-- **Atomic Disposal Workflow**: Two-path workflow (File-only disposal OR auto-populated Outward creation + atomic inward disposal with rollback protection).
-- **Unified Master Register**: Zero-duplication historical view across Inward, Worksheet & Outward with type tabs, customizable columns, search, sorting, pagination, edit & authorized delete.
-- **Online File Register**: Create/Edit files, File Workspace with Linked Papers tabs, Link/Unlink without duplication, **Auto-Link Existing Records**, File Timeline, Attachments, Notes/Remarks, and Status tracking.
-- **Offline QR Acknowledgement Receipt & Privacy-Safe Tracking**: Pure-JS offline SVG QR generator, printable & reprintable Acknowledgement Receipts, and public/safe QR tracking (`#/?track=...`) that never exposes confidential record details to unauthorized visitors.
-- **Global Search (`Ctrl+K`)**: Unified search across Inward, Outward, Worksheets, Master Register & Online Files by number, subject, sender, recipient, file number, date, and category.
-
-## Local Preview & GitHub Pages Deployment
+## Quick Start (Windows / GitHub Pages)
 ```powershell
 python -m http.server 8080
 ```
-Open `http://localhost:8080` (or push directly via **GitHub Desktop** to deploy on **GitHub Pages**).
+Open `http://localhost:8080` or commit & push via **GitHub Desktop** to deploy on **GitHub Pages** (`Settings -> Pages -> main / root`).

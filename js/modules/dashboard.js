@@ -11,6 +11,8 @@ import { router } from '../core/router.js';
 import { getLang, labelCategory, labelPriority, labelStatus, t } from '../core/i18n.js';
 import { escapeHtml } from '../utils/dom.js';
 import { formatDate, formatDateTime, getPresetRange, isDateInRange } from '../utils/date.js';
+import { formatCustomFieldValue, getCustomFieldsFor } from '../services/customFieldService.js';
+import { isTaskOverdue } from '../services/taskService.js';
 import { iconSvg } from '../components/icons.js';
 import { mountDataTable } from '../components/dataTable.js';
 import { confirmDialog, openModal } from '../components/modal.js';
@@ -49,6 +51,17 @@ function priorityBadgeClass(priority) {
 export async function openCorrespondenceDetailModal(record) {
   const lang = getLang();
   const isInward = record._kind === 'inward' || Boolean(record.inwardNumber);
+  const isOutward = record._kind === 'outward' || Boolean(record.outwardNumber);
+  const cfScope = isInward ? 'inward' : (isOutward ? 'outward' : null);
+  let customFieldsHtml = '';
+  if (cfScope) {
+    const cfDefs = await getCustomFieldsFor(cfScope, { includeDisabled: true, flag: 'showInView' });
+    const cfVals = record.customFields || {};
+    const visibleCf = cfDefs.filter((f) => f.enabled !== false || (cfVals[f.id] !== undefined && cfVals[f.id] !== ''));
+    if (visibleCf.length) {
+      customFieldsHtml = visibleCf.map((f) => `<div class="kv-item"><span class="kv-label">${escapeHtml(f.name)}${f.enabled === false ? ' (Disabled)' : ''}</span><span class="kv-value">${escapeHtml(formatCustomFieldValue(f, cfVals[f.id]))}</span></div>`).join('');
+    }
+  }
   let history = [];
   if (isInward && record.id) {
     history = await dbService.queryByIndex(STORES.FORWARDING_HISTORY, 'inwardId', record.id);
@@ -133,6 +146,7 @@ export async function openCorrespondenceDetailModal(record) {
           <span class="kv-value">${escapeHtml(record.remarks || record.description)}</span>
         </div>
       ` : ''}
+      ${customFieldsHtml}
     </div>
     ${historyHtml}
   `;
@@ -160,12 +174,17 @@ export async function renderDashboard(container) {
   async function loadAndRender() {
     const lang = getLang();
     const session = state.get('session');
-    const [allInward, allOutward, allFiles, allCategories] = await Promise.all([
+    const [allInward, allOutward, allFiles, allCategories, allTasks] = await Promise.all([
       dbService.getAll(STORES.INWARD),
       dbService.getAll(STORES.OUTWARD),
       dbService.getAll(STORES.FILES),
-      dbService.getAll(STORES.CATEGORIES)
+      dbService.getAll(STORES.CATEGORIES),
+      dbService.getAll(STORES.TASKS)
     ]);
+    const taskPending = allTasks.filter((tk) => tk.status !== 'completed').length;
+    const taskOverdue = allTasks.filter(isTaskOverdue).length;
+    const taskDonePct = allTasks.length ? Math.round(((allTasks.length - taskPending) / allTasks.length) * 100) : 0;
+    const recentTasks = [...allTasks].sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999'))).slice(0, 4);
 
     const inward = allInward.filter((r) => isDateInRange(r.inwardDate, filterState.from, filterState.to));
     const outward = allOutward.filter((r) => isDateInRange(r.outwardDate, filterState.from, filterState.to));
@@ -174,8 +193,9 @@ export async function renderDashboard(container) {
     const urgentPending = pendingInward.filter((r) => r.priority === 'urgent').length;
 
     // Category-wise breakdown computed dynamically from filtered inward records
-    const catList = allCategories.length
-      ? allCategories
+    const corrCats = allCategories.filter((c) => !c.scope || c.scope === 'correspondence');
+    const catList = corrCats.length
+      ? corrCats
       : ['general', 'rti', 'mp_mla', 'resolution', 'court', 'government'].map((code) => ({ code }));
 
     const catCounts = catList.map((cat) => {
@@ -357,6 +377,8 @@ export async function renderDashboard(container) {
           </div>
         </div>
       </section>
+
+      ${hasPermission('tasks') ? `<section class="card" style="margin-bottom:1.25rem;"><div class="card-header"><div><h2 class="card-title">${escapeHtml(t('dash.recentTasks'))}</h2><p class="card-subtitle tabular">${taskDonePct}% ${escapeHtml(t('status.completed'))} · ${taskPending} ${escapeHtml(t('status.pending'))}${taskOverdue ? ` · <span class="text-danger">${taskOverdue} ${escapeHtml(t('tsk.overdue'))}</span>` : ''}</p></div><button type="button" class="btn btn-secondary btn-sm" data-jump-route="tasks">${escapeHtml(t('dash.viewAllTasks'))}</button></div><div class="card-body" style="display:grid; gap:0.5rem;">${recentTasks.length ? recentTasks.map((tk) => `<div class="search-result-item"><div><div style="font-weight:600; font-size:0.86rem; ${tk.status === 'completed' ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${escapeHtml(tk.title)}</div><div class="text-muted tabular" style="font-size:0.75rem;">${escapeHtml(formatDate(tk.dueDate, lang))} · ${escapeHtml(tk.assignedUserName || '')}</div></div><span class="badge ${isTaskOverdue(tk) ? 'badge-danger' : (tk.status === 'completed' ? 'badge-success' : 'badge-warning')}">${escapeHtml(isTaskOverdue(tk) ? t('tsk.overdue') : labelStatus(tk.status))}</span></div>`).join('') : '<p class="text-muted" style="font-size:0.85rem;">No tasks scheduled yet.</p>'}</div></section>` : ''}
 
       <section class="card">
         <div class="card-header">

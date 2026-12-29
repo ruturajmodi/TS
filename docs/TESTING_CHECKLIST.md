@@ -1,0 +1,11 @@
+# TapalSetu — Final End-to-End Testing Checklist
+- [ ] Demo Mode login (`officer`, `clerk`, `employee` / `demo123`), Logout, User Switch, App Lock PIN
+- [ ] Inward -> Officer Forward -> Branch Receive -> Worksheet -> Disposal (With & Without Outward)
+- [ ] Master Register (zero duplication, custom columns), Online Files (Auto-Link, Timeline, Notes, Attachments)
+- [ ] QR Acknowledgement Receipt & Privacy-Safe logged-out tracking (`#/?track=...`), Global Search (`Ctrl+K`)
+- [ ] Task Manager (My/All/Calendar, Overdue, Daily/Weekly/Monthly recurrence duplicate guard, Categories, Task Backup)
+- [ ] Analytics & Report Builder (SVG charts, date/category/status/branch filters, column reorder, PDF Portrait/Landscape, UTF-8 BOM CSV)
+- [ ] Print & Export Manager (A4 live preview, custom headers/footers, page numbers, Acknowledgement Certificate)
+- [ ] User Management (safeguards, selective register permissions, password reset, per-user tasks)
+- [ ] Settings (Numbering + safeguarded reset, Staff Directory, EN/GU Label Editor, 13-type Dynamic Custom Fields, Diagnostics, Danger Zone)
+- [ ] Full JSON Backup/Restore (Merge vs Full Restore), Cloud Sync Queue & Conflict Resolution, PWA Install & Offline Shell

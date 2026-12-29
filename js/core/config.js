@@ -5,9 +5,9 @@
 export const APP_META = {
   name: 'TapalSetu',
   guName: 'ટપાલસેતુ',
-  version: '2.0.0-phase2',
-  phase: 2,
-  dbVersion: 1,
+  version: '3.0.0-phase3',
+  phase: 3,
+  dbVersion: 2,
   defaultSessionMinutes: 120
 };
 
@@ -51,12 +51,12 @@ export const NAV_SECTIONS = [
     id: 'correspondence',
     labelKey: 'nav.section.correspondence',
     items: [
-      { id: 'inward', path: 'inward', icon: 'inbox', labelKey: 'nav.inward', phase: 2, badgeKey: 'inward' },
-      { id: 'worksheets', path: 'worksheets', icon: 'clipboard-list', labelKey: 'nav.worksheets', phase: 2, badgeKey: 'worksheets' },
-      { id: 'outward', path: 'outward', icon: 'send', labelKey: 'nav.outward', phase: 2, badgeKey: 'outward' },
-      { id: 'pending', path: 'pending', icon: 'clock', labelKey: 'nav.pending', phase: 2, badgeKey: 'pending' },
+      { id: 'inward', path: 'inward', icon: 'inbox', labelKey: 'nav.inward', phase: 3, badgeKey: 'inward' },
+      { id: 'worksheets', path: 'worksheets', icon: 'clipboard-list', labelKey: 'nav.worksheets', phase: 3, badgeKey: 'worksheets' },
+      { id: 'outward', path: 'outward', icon: 'send', labelKey: 'nav.outward', phase: 3, badgeKey: 'outward' },
+      { id: 'pending', path: 'pending', icon: 'clock', labelKey: 'nav.pending', phase: 3, badgeKey: 'pending' },
       { id: 'master', path: 'master', icon: 'book-open', labelKey: 'nav.master', phase: 2 },
-      { id: 'files', path: 'files', icon: 'folder-kanban', labelKey: 'nav.files', phase: 2, badgeKey: 'files' }
+      { id: 'files', path: 'files', icon: 'folder-kanban', labelKey: 'nav.files', phase: 3, badgeKey: 'files' }
     ]
   },
   {

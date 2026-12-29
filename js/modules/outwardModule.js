@@ -11,6 +11,7 @@ import {
   updateOutwardRecord
 } from '../services/correspondenceService.js';
 import { previewNextNumber } from '../services/numberingService.js';
+import { extractAndValidateCustomFields, formatCustomFieldValue, getCustomFieldsFor, renderDynamicCustomFieldsHtml } from '../services/customFieldService.js';
 import { state } from '../core/state.js';
 import { ROLES } from '../core/config.js';
 import { getLang, labelStatus, t } from '../core/i18n.js';
@@ -27,10 +28,11 @@ import { openCorrespondenceDetailModal } from './dashboard.js';
 
 export async function openOutwardFormModal(existing = null, { onSaved } = {}) {
   const isEdit = Boolean(existing);
-  const [inwardList, files, nextNo] = await Promise.all([
+  const [inwardList, files, nextNo, customFields] = await Promise.all([
     dbService.getAll(STORES.INWARD),
     dbService.getAll(STORES.FILES),
-    isEdit ? Promise.resolve(existing.outwardNumber) : previewNextNumber('outward')
+    isEdit ? Promise.resolve(existing.outwardNumber) : previewNextNumber('outward'),
+    getCustomFieldsFor('outward')
   ]);
 
   const pendingInward = inwardList.filter((r) => r.status !== 'disposed');
@@ -124,6 +126,7 @@ export async function openOutwardFormModal(existing = null, { onSaved } = {}) {
         value: isEdit ? (existing.remarks || '') : '',
         fullWidth: true
       })}
+      ${renderDynamicCustomFieldsHtml(customFields, isEdit ? (existing.customFields || {}) : {}, { isEdit })}
       <div id="out-form-error" class="form-error form-field full"></div>
     </form>
   `;
@@ -175,14 +178,16 @@ export async function openOutwardFormModal(existing = null, { onSaved } = {}) {
           recipientName: { required: true },
           subject: { required: true }
         });
-        if (!check.valid) return;
+        const cfCheck = extractAndValidateCustomFields(form, customFields, isEdit ? (existing.customFields || {}) : {});
+        if (!check.valid || !cfCheck.valid) return;
+        const submitPayload = { ...check.data, customFields: cfCheck.values };
 
         try {
           if (isEdit) {
-            await updateOutwardRecord(existing.id, check.data);
+            await updateOutwardRecord(existing.id, submitPayload);
             showToast(t('common.updated'), { type: 'success' });
           } else {
-            const created = await createOutwardRecord(check.data);
+            const created = await createOutwardRecord(submitPayload);
             showToast(`${t('common.saved')} (${created.outwardNumber})`, { type: 'success' });
           }
           close();
@@ -203,7 +208,15 @@ export async function renderOutwardModule(container) {
     const lang = getLang();
     const session = state.get('session');
     const isOfficer = session?.user?.role === ROLES.OFFICER;
-    const rows = await dbService.getAll(STORES.OUTWARD);
+    const [rawRows, regCustomFields, searchableCustomFields] = await Promise.all([
+      dbService.getAll(STORES.OUTWARD),
+      getCustomFieldsFor('outward', { flag: 'showInRegister' }),
+      getCustomFieldsFor('outward', { flag: 'searchable' })
+    ]);
+    const rows = rawRows.map((r) => ({
+      ...r,
+      _cfSearch: searchableCustomFields.map((f) => formatCustomFieldValue(f, r.customFields?.[f.id])).join(' ')
+    }));
 
     container.innerHTML = `
       <div class="page-header">
@@ -252,7 +265,7 @@ export async function renderOutwardModule(container) {
       rows,
       pageSize: 8,
       defaultSort: { key: 'outwardDate', dir: 'desc' },
-      searchFields: ['outwardNumber', 'recipientName', 'subject', 'relatedInwardNumber', 'fileNumber', 'dispatchMethod', 'remarks'],
+      searchFields: ['outwardNumber', 'recipientName', 'subject', 'relatedInwardNumber', 'fileNumber', 'dispatchMethod', 'remarks', '_cfSearch'],
       filters: [
         {
           key: 'dispatchMethod',
@@ -298,6 +311,11 @@ export async function renderOutwardModule(container) {
           label: t('field.status'),
           render: (r) => `<span class="badge badge-success">${escapeHtml(labelStatus(r.status || 'dispatched'))}</span>`
         },
+        ...regCustomFields.map((f) => ({
+          key: `cf_${f.id}`,
+          label: f.name,
+          render: (r) => escapeHtml(formatCustomFieldValue(f, r.customFields?.[f.id]))
+        })),
         {
           key: 'actions',
           label: t('field.actions'),

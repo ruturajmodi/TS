@@ -16,6 +16,7 @@ import { openSwitchUserModal, openUserProfileModal } from './userProfileModal.js
 import { openGlobalSearchModal } from '../modules/globalSearchModal.js';
 import { openQrTrackingModal } from '../modules/receiptModal.js';
 import { openFileWorkspaceModal } from '../modules/filesModule.js';
+import { promptInstallOrShowGuide } from './pwaManager.js';
 
 export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
   const session = state.get('session');
@@ -123,9 +124,10 @@ export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
               ${iconSvg('qr-code', 15)}
               <span class="hide-mobile">${escapeHtml(t('track.btn'))}</span>
             </button>
-            <span class="mode-pill ${session?.mode === 'cloud' ? 'cloud' : 'demo'} hide-mobile">
+            <span class="mode-pill ${state.get('isOnline') ? (session?.mode === 'cloud' ? 'cloud' : 'demo') : 'offline'} hide-mobile" title="Network &amp; Workspace Status">
               <span class="mode-dot"></span>
-              ${escapeHtml(t(`mode.${session?.mode || 'demo'}`))}
+              ${escapeHtml(state.get('isOnline') ? t(`mode.${session?.mode || 'demo'}`) : 'Offline')}
+              ${state.get('pendingSyncCount') > 0 ? ` · ${state.get('pendingSyncCount')}Q` : ''}
             </span>
 
             <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-lang" title="Switch Language">
@@ -155,6 +157,14 @@ export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
                 <button type="button" class="dropdown-item" id="menu-switch-user">
                   ${iconSvg('repeat', 15)} ${escapeHtml(t('auth.switchUser'))}
                 </button>
+                <button type="button" class="dropdown-item" id="menu-install-pwa">
+                  ${iconSvg('smartphone', 15)} ${escapeHtml(t('pwa.installBtn'))}
+                </button>
+                ${office.appLockEnabled ? `
+                  <button type="button" class="dropdown-item" id="menu-lock-app">
+                    ${iconSvg('lock', 15)} ${escapeHtml(t('lock.lockNow'))}
+                  </button>
+                ` : ''}
                 <div class="dropdown-divider"></div>
                 <button type="button" class="dropdown-item danger" id="menu-logout">
                   ${iconSvg('log-out', 15)} ${escapeHtml(t('auth.logout'))}
@@ -240,6 +250,14 @@ export function renderAppShell(rootEl, { onAfterUserSwitch } = {}) {
   rootEl.querySelector('#menu-switch-user')?.addEventListener('click', () => {
     dropdown.classList.remove('open');
     openSwitchUserModal(onAfterUserSwitch);
+  });
+  rootEl.querySelector('#menu-install-pwa')?.addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    promptInstallOrShowGuide();
+  });
+  rootEl.querySelector('#menu-lock-app')?.addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    state.set('appLocked', true);
   });
 
   rootEl.querySelector('#menu-logout')?.addEventListener('click', async () => {

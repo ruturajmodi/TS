@@ -83,10 +83,14 @@ async function getFirebaseAuthInstance() {
 async function hydrateWorkspaceAfterAuth(session) {
   await dbService.open(session.accountNamespace);
 
-  // Load office settings from this isolated DB
+  // Load office settings & label overrides from this isolated DB
   const officeSetting = await dbService.findOneByIndex(STORES.SETTINGS, 'key', 'officeProfile');
   if (officeSetting?.value) {
     state.setOfficeSettings(officeSetting.value);
+  }
+  const labelSetting = await dbService.findOneByIndex(STORES.SETTINGS, 'key', 'labelOverrides');
+  if (labelSetting?.value) {
+    state.setLabelOverrides(labelSetting.value);
   }
 
   // Load register permissions for the user

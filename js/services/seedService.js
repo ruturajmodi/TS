@@ -79,7 +79,13 @@ export async function ensureDemoSeeded(forceReset = false) {
     { id: 'cat_mp_mla', code: 'mp_mla', nameEn: 'MP/MLA', nameGu: 'સાંસદ / ધારાસભ્ય', scope: 'correspondence' },
     { id: 'cat_resolution', code: 'resolution', nameEn: 'Resolution / Circular', nameGu: 'ઠરાવ / પરિપત્ર', scope: 'correspondence' },
     { id: 'cat_court', code: 'court', nameEn: 'Court Matter', nameGu: 'કોર્ટ મેટર', scope: 'correspondence' },
-    { id: 'cat_government', code: 'government', nameEn: 'Government', nameGu: 'સરકારી', scope: 'correspondence' }
+    { id: 'cat_government', code: 'government', nameEn: 'Government', nameGu: 'સરકારી', scope: 'correspondence' },
+    { id: 'cat_task_office_work', code: 'task_office_work', nameEn: 'Office Work', nameGu: 'કચેરી કામગીરી', scope: 'task' },
+    { id: 'cat_task_file', code: 'task_file', nameEn: 'File', nameGu: 'ફાઈલ', scope: 'task' },
+    { id: 'cat_task_meeting', code: 'task_meeting', nameEn: 'Meeting', nameGu: 'મીટિંગ', scope: 'task' },
+    { id: 'cat_task_reminder', code: 'task_reminder', nameEn: 'Reminder', nameGu: 'રિમાઇન્ડર', scope: 'task' },
+    { id: 'cat_task_personal', code: 'task_personal', nameEn: 'Personal', nameGu: 'અંગત', scope: 'task' },
+    { id: 'cat_task_other', code: 'task_other', nameEn: 'Other', nameGu: 'અન્ય', scope: 'task' }
   ];
 
   // 4. Online Files
